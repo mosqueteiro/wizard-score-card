@@ -4,9 +4,10 @@
 -- Scope: Wizard card game scorecard — full game lifecycle
 -- Includes: Game lifecycle (lobby → playing → game_over), player management,
 --           round progression (bidding → trick_play → scored), bid tracking,
---           trick tracking, classic Wizard scoring
+--           trick tracking, classic Wizard scoring,
+--           game history (timestamped records of completed games)
 -- Excludes: Individual card tracking, card dealing mechanics, AI players,
---           tournament management, undo/history
+--           tournament management, undo
 -- Auto-initializes: A single Game instance exists on notebook load (lobby state)
 
 --------------------------------------------------------------------------------
@@ -91,6 +92,12 @@ entity Trick {
     winner: Player
 }
 
+entity GameRecord {
+    -- A completed game's entry in the history log.
+    game: Game
+    finished_at: Timestamp
+}
+
 --------------------------------------------------------------------------------
 -- Defaults
 --------------------------------------------------------------------------------
@@ -149,9 +156,9 @@ rule ScoreRound {
     when: round: Round.phase transitions_to scored
     for player in round.game.players:
         let bid = Bid{round: round, player: player}
-        let tricks_taken = round.tricks.where(winner = player).count
+        let tricks_taken = (round.tricks where winner = player).count
         let round_score =
-            if tricks_taken == bid.amount: 20 + bid.amount * 10
+            if tricks_taken = bid.amount: 20 + bid.amount * 10
             else if tricks_taken > bid.amount: -10 * (tricks_taken - bid.amount)
             else: -10 * (bid.amount - tricks_taken)
         ensures:
@@ -163,6 +170,14 @@ rule EndGame {
     when: round: Round.phase transitions_to scored
     requires: round.round_number >= round.game.total_rounds
     ensures: round.game.state = game_over
+}
+
+-- Keep a timestamped record of every completed game so its final
+-- standings remain available after play moves on
+rule RecordGame {
+    when: game: Game.state transitions_to game_over
+    requires: not exists GameRecord{game: game}
+    ensures: GameRecord.created(game: game, finished_at: now)
 }
 
 --------------------------------------------------------------------------------
@@ -189,16 +204,16 @@ surface LobbyManagement {
     provides: User.start_game() {
         requires: game.state = lobby
         requires: game.players.count >= 3
-        ensures:
-            game.state = playing
-            game.total_rounds = 60 / game.players.count
+        ensures: game.state = playing
+        ensures: game.total_rounds = 60 / game.players.count
     }
 }
 
 surface GamePlay {
+    let round_number = game.rounds.count + 1
+
     provides: User.start_round(trump_suit: Suit?) {
         requires: game.state = playing
-        let round_number = game.rounds.count + 1
         requires: round_number <= game.total_rounds
         ensures: Round.created(
             game: game,
@@ -241,4 +256,11 @@ surface GameResults {
     exposes: game.rounds -> round_number
     exposes: game.rounds -> phase
     exposes: game.rounds -> trump_suit
+}
+
+surface GameHistory {
+    context record: GameRecord
+    exposes: record.finished_at
+    exposes: record.game.players.name
+    exposes: record.game.players.total_score
 }
