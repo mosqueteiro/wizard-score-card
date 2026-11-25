@@ -15,8 +15,8 @@ import {
   tricksTaken,
   turnOrder,
 } from "../src/game.js";
-// commitTricks is imported separately below for clarity.
-import { commitTricks } from "../src/game.js";
+// commitTricks and abandonGame are imported separately below for clarity.
+import { abandonGame, commitTricks } from "../src/game.js";
 
 /** @typedef {import("../src/game.js").Game} Game */
 /** @typedef {import("../src/game.js").Player} Player */
@@ -195,6 +195,30 @@ test("dealer and turn order rotate by round", () => {
   assert.deepEqual(turnOrder(game, 1).map((p) => p.id), [p2.id, p3.id, p1.id]);
   assert.deepEqual(turnOrder(game, 3).map((p) => p.id), [p1.id, p2.id, p3.id]);
   assert.deepEqual(turnOrder(game, 2).map((p) => p.id), [p3.id, p1.id, p2.id]);
+});
+
+test("abandonGame keeps players, resets scores, and allows a fresh game", () => {
+  const game = setupGame(3);
+  const p1 = nth(game, 0);
+  playRound(game, [0, 0, 0], [p1.id]); // p1: -10, others: +20
+  assert.notEqual(p1.totalScore, 0);
+
+  abandonGame(game);
+  assert.equal(game.state, "lobby");
+  assert.equal(game.rounds.length, 0);
+  assert.equal(game.totalRounds, 0);
+  assert.equal(game.players.length, 3);
+  assert.equal(p1.id, nth(game, 0).id); // same players, same order
+  assert.equal(p1.totalScore, 0);
+
+  assert.throws(() => abandonGame(game), /no game to abandon/);
+
+  // The kept players can immediately start a new game.
+  startGame(game);
+  assert.equal(game.state, "playing");
+  assert.equal(game.totalRounds, 20);
+  startRound(game, null);
+  assert.equal(currentRound(game)?.roundNumber, 1);
 });
 
 test("commitTricks validates the total and scores the round", () => {

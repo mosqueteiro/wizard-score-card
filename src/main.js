@@ -15,14 +15,18 @@ import {
 } from "./game.js";
 import { renderLobby } from "./views/lobby.js";
 import {
+  armAbandon,
   getTrickDrafts,
+  isAbandonArmed,
   renderGameOver,
   renderPlaying,
+  resetAbandon,
   resetBidDrafts,
   resetTrickDrafts,
   setBidDraft,
   setTrickDraft,
 } from "./views/game.js";
+import { abandonGame } from "./game.js";
 import { clearSavedGame, loadGame, saveGame } from "./storage.js";
 
 let game = createGame();
@@ -70,12 +74,30 @@ const actions = {
       commitTricks(game, getTrickDrafts());
       resetTrickDrafts();
     }),
-  newGame: () =>
-    run(() => {
-      if (storage) clearSavedGame(storage);
-      game = createGame();
-    }),
+  abandonGame: () => {
+    if (!isAbandonArmed()) {
+      armAbandon();
+      render();
+      // Revert to the safe label if the confirm never comes.
+      setTimeout(() => {
+        if (isAbandonArmed()) {
+          resetAbandon();
+          render();
+        }
+      }, 6000);
+      return;
+    }
+    run(() => discardGame());
+  },
+  playAgain: () => run(() => discardGame()),
 };
+
+// Abandon the current game, keeping its players for the next one.
+function discardGame() {
+  abandonGame(game);
+  resetBidDrafts();
+  resetTrickDrafts();
+}
 
 // Run a state-changing action; validation errors surface as a message.
 /** @param {() => void} fn */
@@ -87,6 +109,7 @@ function run(fn) {
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }
+  resetAbandon(); // any other action disarms a pending abandon confirm
   render();
 }
 

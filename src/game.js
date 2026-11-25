@@ -112,6 +112,20 @@ export function currentRound(game) {
 }
 
 /**
+ * Abandon the current or completed game: return to the lobby, keeping the
+ * players with their scores reset. This is an explicit scorekeeper action —
+ * undo/history remain out of scope (see the spec).
+ * @param {Game} game
+ */
+export function abandonGame(game) {
+  if (game.state === "lobby") throw new Error("There is no game to abandon.");
+  for (const player of game.players) player.totalScore = 0;
+  game.rounds = [];
+  game.totalRounds = 0;
+  game.state = "lobby";
+}
+
+/**
  * The dealer rotates through the player order by round number.
  * @param {Game} game
  * @param {number} roundNumber

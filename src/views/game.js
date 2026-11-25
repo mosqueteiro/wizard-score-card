@@ -15,7 +15,8 @@ import { roundScore } from "../scoring.js";
  * @property {(playerId: number, amount: number) => void} placeBid
  * @property {(playerId: number, value: number) => void} setTrickDraft
  * @property {() => void} commitTricks
- * @property {() => void} newGame
+ * @property {() => void} abandonGame
+ * @property {() => void} playAgain
  */
 
 /** @type {Record<string, string>} */
@@ -30,6 +31,8 @@ const PHASE_LABELS = { bidding: "bidding", trick_play: "tricks", scored: "scored
 let bidDrafts = new Map();
 /** @type {Map<number, number>} */
 let trickDrafts = new Map();
+// Two-step confirmation state for abandoning a game.
+let abandonArmed = false;
 
 export function resetBidDrafts() {
   bidDrafts = new Map();
@@ -37,6 +40,18 @@ export function resetBidDrafts() {
 
 export function resetTrickDrafts() {
   trickDrafts = new Map();
+}
+
+export function armAbandon() {
+  abandonArmed = true;
+}
+
+export function resetAbandon() {
+  abandonArmed = false;
+}
+
+export function isAbandonArmed() {
+  return abandonArmed;
 }
 
 /**
@@ -90,7 +105,20 @@ export function renderPlaying(game, actions) {
   const result = [h("section", { class: "panel" }, [header, body])];
   if (round && round.phase === "scored") result.push(roundSummary(game, round));
   result.push(standings(game));
+  result.push(abandonButton(actions));
   return result;
+}
+
+/** @param {GameActions} actions @returns {HTMLElement} */
+function abandonButton(actions) {
+  return h("button", {
+    class: isAbandonArmed() ? "btn btn-danger btn-wide" : "btn btn-wide",
+    type: "button",
+    text: isAbandonArmed()
+      ? "Confirm: discard this game and return to the lobby?"
+      : "Abandon game",
+    onclick: () => actions.abandonGame(),
+  });
 }
 
 /**
@@ -110,11 +138,11 @@ export function renderGameOver(game, actions) {
     h("button", {
       class: "btn btn-primary btn-wide",
       type: "button",
-      text: "Play again",
-      onclick: () => actions.newGame(),
+      text: "Play again (same players)",
+      onclick: () => actions.playAgain(),
     }),
   );
-  return [panel];
+  return [h("h1", { text: "Game over" }), panel];
 }
 
 /** @param {RoundPhase} phase @returns {HTMLElement} */

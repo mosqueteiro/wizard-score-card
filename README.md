@@ -4,7 +4,7 @@ A progressive web app scorecard for the [Wizard Card Game](https://en.wikipedia.
 
 ## Status
 
-**Playable end to end.** The full game lifecycle works: lobby → rounds (bidding → tricks → scoring) → game over, matching `specs/wizard-scorecard.allium`. In-progress games survive a refresh via `localStorage`. 19 tests pass; `tsc` typecheck is clean.
+**Playable end to end.** The full game lifecycle works: lobby → rounds (bidding → tricks → scoring) → game over, matching `specs/wizard-scorecard.allium`. In-progress games survive a refresh via `localStorage`, and can be abandoned (keeping players) to start a new game. 20 tests pass; `tsc` typecheck is clean.
 
 ## Stack
 
@@ -64,7 +64,7 @@ Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it
 | 7  | Classic Wizard scoring, round results, standings, game over          | ✅ done    |
 | 8  | Persistence: save game state to `localStorage` (refresh-safe)        | ✅ done    |
 | 9  | Turn/dealer order tracking and bidding hints                         | ✅ done    |
-| 10 | New-game flow polish (confirm discard of in-progress game)           | ⬜ planned |
+| 10 | New-game flow: abandon in-progress game (two-step confirm), replay  | ✅ done    |
 | 11 | Accessibility pass (keyboard support, focus management, labels)      | ⬜ planned |
 | 12 | Deploy pipeline to GitHub Pages                                      | ⬜ planned |
 
