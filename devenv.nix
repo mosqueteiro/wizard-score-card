@@ -14,6 +14,11 @@
   languages.javascript = {
     enable = true;
     package = pkgs.nodejs;
+    npm = {
+      enable = true;
+      # Install npm dependencies automatically on shell entry.
+      install.enable = true;
+    };
   };
 
   # https://devenv.sh/processes/
