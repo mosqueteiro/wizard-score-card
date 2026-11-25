@@ -4,19 +4,22 @@
 import { h } from "./dom.js";
 import {
   addPlayer,
+  commitTricks,
   createGame,
   placeBid,
-  recordTrick,
   removePlayer,
   startGame,
   startRound,
 } from "./game.js";
 import { renderLobby } from "./views/lobby.js";
 import {
+  getTrickDrafts,
   renderGameOver,
   renderPlaying,
   resetBidDrafts,
+  resetTrickDrafts,
   setBidDraft,
+  setTrickDraft,
 } from "./views/game.js";
 
 let game = createGame();
@@ -32,13 +35,22 @@ const actions = {
     run(() => {
       startRound(game, suit);
       resetBidDrafts();
+      resetTrickDrafts();
     }),
   setBidDraft: (/** @type {number} */ id, /** @type {number} */ value) => {
     setBidDraft(id, value);
     render();
   },
   placeBid: (/** @type {number} */ id, /** @type {number} */ amount) => run(() => placeBid(game, id, amount)),
-  recordTrick: (/** @type {number} */ id) => run(() => recordTrick(game, id)),
+  setTrickDraft: (/** @type {number} */ id, /** @type {number} */ value) => {
+    setTrickDraft(id, value);
+    render();
+  },
+  commitTricks: () =>
+    run(() => {
+      commitTricks(game, getTrickDrafts());
+      resetTrickDrafts();
+    }),
   newGame: () =>
     run(() => {
       game = createGame();

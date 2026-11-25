@@ -144,6 +144,30 @@ export function recordTrick(game, winnerId) {
 }
 
 /**
+ * Assign each player their drafted trick wins and score the round.
+ * Trick numbers are assigned sequentially per player; only the totals
+ * matter for scoring.
+ * @param {Game} game
+ * @param {Map<number, number>} drafts - playerId -> trick count
+ */
+export function commitTricks(game, drafts) {
+  const round = currentRound(game);
+  if (round === null || round.phase !== "trick_play") {
+    throw new Error("Tricks can only be recorded during trick play.");
+  }
+  const total = game.players.reduce((sum, player) => sum + (drafts.get(player.id) ?? 0), 0);
+  if (total !== round.roundNumber) {
+    throw new Error(`Expected exactly ${round.roundNumber} tricks, got ${total}.`);
+  }
+  for (const player of game.players) {
+    const count = drafts.get(player.id) ?? 0;
+    for (let i = 0; i < count; i++) {
+      recordTrick(game, player.id);
+    }
+  }
+}
+
+/**
  * @param {Round} round
  * @param {number} playerId
  * @returns {number}

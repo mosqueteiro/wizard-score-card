@@ -89,6 +89,7 @@ h3 {
 
 .btn-wide {
   width: 100%;
+  margin-top: 0.75rem;
 }
 
 .btn-commit {
@@ -107,8 +108,7 @@ h3 {
   padding: 0;
 }
 
-.player-row,
-.action-row {
+.player-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -117,9 +117,28 @@ h3 {
   border-bottom: 1px solid var(--surface-2);
 }
 
+/* Fixed grid keeps steppers and buttons aligned regardless of name length. */
+.action-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 7rem 6rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
 .player-row:last-child,
 .action-row:last-child {
   border-bottom: none;
+}
+
+.action-row.locked {
+  grid-template-columns: minmax(6rem, 1fr) auto;
+}
+
+.locked .bid-value {
+  color: var(--accent);
+  justify-self: end;
 }
 
 .add-player {
@@ -176,12 +195,16 @@ h3 {
 
 .bid-value {
   font-variant-numeric: tabular-nums;
+  min-width: 1.5rem;
+  text-align: center;
 }
 
 .stepper {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  width: 100%;
 }
 
 .locked .bid-value {

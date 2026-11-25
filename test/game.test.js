@@ -13,6 +13,8 @@ import {
   startRound,
   tricksTaken,
 } from "../src/game.js";
+// commitTricks is imported separately below for clarity.
+import { commitTricks } from "../src/game.js";
 
 /** @typedef {import("../src/game.js").Game} Game */
 /** @typedef {import("../src/game.js").Player} Player */
@@ -175,4 +177,41 @@ test("the game ends after the last round is scored", () => {
   assert.equal(p2.totalScore, 400);
   assert.equal(p3.totalScore, 400);
   assert.throws(() => startRound(game, "hearts"), /not in progress/);
+});
+
+test("commitTricks validates the total and scores the round", () => {
+  const game = setupGame(3);
+  const p1 = nth(game, 0);
+  const p2 = nth(game, 1);
+  const p3 = nth(game, 2);
+
+  // Round 1: one trick, p1 takes it (bid 1).
+  startRound(game, null);
+  placeBid(game, p1.id, 1);
+  placeBid(game, p2.id, 0);
+  placeBid(game, p3.id, 0);
+  assert.throws(() => commitTricks(game, new Map([[p2.id, 2]])), /Expected exactly 1 tricks, got 2/);
+  commitTricks(game, new Map([[p1.id, 1]]));
+  assert.equal(currentRound(game)?.phase, "scored");
+  assert.equal(p1.totalScore, 30);
+  assert.equal(p2.totalScore, 20);
+  assert.equal(p3.totalScore, 20);
+
+  // Round 2: two tricks; wrong totals are rejected, correct ones scored.
+  startRound(game, "hearts");
+  placeBid(game, p1.id, 1);
+  placeBid(game, p2.id, 0);
+  placeBid(game, p3.id, 1);
+  assert.throws(() => commitTricks(game, new Map([[p1.id, 1]])), /Expected exactly 2 tricks, got 1/);
+  commitTricks(game, new Map([
+    [p1.id, 0],
+    [p2.id, 1],
+    [p3.id, 1],
+  ]));
+  assert.equal(currentRound(game)?.phase, "scored");
+  // Totals: p1 30 - 10 = 20; p2 20 - 10 = 10; p3 20 + 30 = 50.
+  assert.equal(p1.totalScore, 20);
+  assert.equal(p2.totalScore, 10);
+  assert.equal(p3.totalScore, 50);
+  assert.equal(game.state, "playing");
 });

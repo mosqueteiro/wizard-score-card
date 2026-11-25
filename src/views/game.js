@@ -13,7 +13,8 @@ import { roundScore } from "../scoring.js";
  * @property {(trumpSuit: Suit | null) => void} startRound
  * @property {(playerId: number, value: number) => void} setBidDraft
  * @property {(playerId: number, amount: number) => void} placeBid
- * @property {(playerId: number) => void} recordTrick
+ * @property {(playerId: number, value: number) => void} setTrickDraft
+ * @property {() => void} commitTricks
  * @property {() => void} newGame
  */
 
@@ -24,12 +25,18 @@ const SUIT_CLASSES = { hearts: "red", diamonds: "red", clubs: "black", spades: "
 /** @type {Record<string, string>} */
 const PHASE_LABELS = { bidding: "bidding", trick_play: "tricks", scored: "scored" };
 
-// Draft bid values (pre-commit) so steppers survive re-renders.
+// Draft values (pre-commit) so steppers survive re-renders.
 /** @type {Map<number, number>} */
 let bidDrafts = new Map();
+/** @type {Map<number, number>} */
+let trickDrafts = new Map();
 
 export function resetBidDrafts() {
   bidDrafts = new Map();
+}
+
+export function resetTrickDrafts() {
+  trickDrafts = new Map();
 }
 
 /**
@@ -38,6 +45,19 @@ export function resetBidDrafts() {
  */
 export function setBidDraft(playerId, value) {
   bidDrafts.set(playerId, value);
+}
+
+/**
+ * @param {number} playerId
+ * @param {number} value
+ */
+export function setTrickDraft(playerId, value) {
+  trickDrafts.set(playerId, value);
+}
+
+/** @returns {Map<number, number>} */
+export function getTrickDrafts() {
+  return trickDrafts;
 }
 
 /**
@@ -152,18 +172,31 @@ function biddingPhase(game, round, actions) {
 
 /** @param {Game} game @param {Round} round @param {GameActions} actions @returns {HTMLElement} */
 function trickPhase(game, round, actions) {
-  const trickNumber = Object.keys(round.tricks).length + 1;
-  const rows = game.players.map((player) =>
-    h("li", { class: "action-row" }, [
+  const total = game.players.reduce((sum, player) => sum + (trickDrafts.get(player.id) ?? 0), 0);
+  const remaining = round.roundNumber - total;
+
+  const rows = game.players.map((player) => {
+    const draft = Math.min(trickDrafts.get(player.id) ?? 0, round.roundNumber);
+    return h("li", { class: "action-row" }, [
       h("span", { text: player.name }),
-      h("span", { class: "hint", text: `tricks: ${tricksTaken(round, player.id)}` }),
-      h("button", { class: "btn btn-commit", type: "button", text: "Won trick", onclick: () => actions.recordTrick(player.id) }),
-    ]),
-  );
+      h("span", { class: "stepper" }, [
+        h("button", { class: "btn btn-small", type: "button", text: "−", disabled: draft === 0, onclick: () => actions.setTrickDraft(player.id, draft - 1) }),
+        h("span", { class: "bid-value", text: String(draft) }),
+        h("button", { class: "btn btn-small", type: "button", text: "+", disabled: remaining === 0, onclick: () => actions.setTrickDraft(player.id, draft + 1) }),
+      ]),
+    ]);
+  });
 
   return h("div", {}, [
-    h("p", { text: `Trick ${trickNumber} of ${round.roundNumber} — who won it?` }),
+    h("p", { class: "hint", text: `${total} of ${round.roundNumber} tricks assigned — who won them?` }),
     h("ul", { class: "action-list" }, rows),
+    h("button", {
+      class: "btn btn-primary btn-wide",
+      type: "button",
+      text: "Score round",
+      disabled: total !== round.roundNumber,
+      onclick: () => actions.commitTricks(),
+    }),
   ]);
 }
 
