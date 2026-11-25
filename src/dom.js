@@ -4,7 +4,7 @@
 /**
  * @param {string} tag
  * @param {Record<string, string | number | boolean | null | undefined | ((event: Event) => void)>} [attrs]
- * @param {Array<Node | string> | Node | string} [children]
+ * @param {Array<Node | string | null | undefined> | Node | string | null | undefined} [children]
  * @returns {HTMLElement}
  */
 export function h(tag, attrs = {}, children = []) {

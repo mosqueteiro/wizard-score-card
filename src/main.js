@@ -59,10 +59,22 @@ function run(fn) {
 
 function render() {
   app.replaceChildren();
-  if (error) app.append(h("p", { class: "error", role: "alert", text: error }));
-  if (game.state === "lobby") app.append(...renderLobby(game, actions));
-  else if (game.state === "playing") app.append(...renderPlaying(game, actions));
-  else app.append(...renderGameOver(game, actions));
+  try {
+    if (error) app.append(h("p", { class: "error", role: "alert", text: error }));
+    if (game.state === "lobby") app.append(...renderLobby(game, actions));
+    else if (game.state === "playing") app.append(...renderPlaying(game, actions));
+    else app.append(...renderGameOver(game, actions));
+  } catch (e) {
+    // A view bug must never blank the whole page.
+    app.replaceChildren();
+    app.append(
+      h("p", {
+        class: "error",
+        role: "alert",
+        text: e instanceof Error ? e.message : String(e),
+      }),
+    );
+  }
 }
 
 // Register the service worker for offline support. Relative path keeps the

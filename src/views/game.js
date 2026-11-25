@@ -47,23 +47,27 @@ export function setBidDraft(playerId, value) {
  */
 export function renderPlaying(game, actions) {
   const round = currentRound(game);
-  if (round === null) throw new Error("No round in progress.");
+  const roundNumber = round ? round.roundNumber : game.rounds.length + 1;
 
   const header = h("div", { class: "game-header" }, [
-    h("h2", { text: `Round ${round.roundNumber} of ${game.totalRounds}` }),
-    h("span", { class: "badge", text: PHASE_LABELS[round.phase] }),
-    h("span", {
-      class: `suit ${round.trumpSuit ? SUIT_CLASSES[round.trumpSuit] : ""}`,
-      text: `Trump: ${round.trumpSuit ? SUIT_SYMBOLS[round.trumpSuit] : "none"}`,
-    }),
+    h("h2", { text: `Round ${roundNumber} of ${game.totalRounds}` }),
+    round ? h("span", { class: "badge", text: PHASE_LABELS[round.phase] }) : null,
+    round
+      ? h("span", {
+          class: `suit ${round.trumpSuit ? SUIT_CLASSES[round.trumpSuit] : ""}`,
+          text: `Trump: ${round.trumpSuit ? SUIT_SYMBOLS[round.trumpSuit] : "none"}`,
+        })
+      : null,
   ]);
 
-  const body = round.phase === "bidding"
-    ? biddingPhase(game, round, actions)
-    : trickPhase(game, round, actions);
+  const body = !round || round.phase === "scored"
+    ? trumpPicker(game, actions)
+    : round.phase === "bidding"
+      ? biddingPhase(game, round, actions)
+      : trickPhase(game, round, actions);
 
   const result = [h("section", { class: "panel" }, [header, body])];
-  if (round.phase === "scored") result.push(roundSummary(game, round));
+  if (round && round.phase === "scored") result.push(roundSummary(game, round));
   result.push(standings(game));
   return result;
 }
