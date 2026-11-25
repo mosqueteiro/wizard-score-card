@@ -26,8 +26,10 @@ import {
   setBidDraft,
   setTrickDraft,
 } from "./views/game.js";
+import { armClearHistory, isClearHistoryArmed, resetClearHistory } from "./views/lobby.js";
 import { abandonGame } from "./game.js";
 import { clearSavedGame, loadGame, saveGame } from "./storage.js";
+import { addGameToHistory, clearHistory, loadHistory } from "./history.js";
 
 let game = createGame();
 /** @type {string | null} */
@@ -44,6 +46,9 @@ if (storage) {
     setNextPlayerId(saved.nextPlayerId);
   }
 }
+// Games that reached game_over were recorded when they ended.
+let history = storage ? loadHistory(storage) : [];
+let historyRecorded = game.state === "game_over";
 
 /** Save after every successful mutation. */
 function persist() {
@@ -90,6 +95,23 @@ const actions = {
     run(() => discardGame());
   },
   playAgain: () => run(() => discardGame()),
+  clearHistory: () => {
+    if (!isClearHistoryArmed()) {
+      armClearHistory();
+      render();
+      setTimeout(() => {
+        if (isClearHistoryArmed()) {
+          resetClearHistory();
+          render();
+        }
+      }, 6000);
+      return;
+    }
+    run(() => {
+      if (storage) clearHistory(storage);
+      history = [];
+    });
+  },
 };
 
 // Abandon the current game, keeping its players for the next one.
@@ -97,6 +119,16 @@ function discardGame() {
   abandonGame(game);
   resetBidDrafts();
   resetTrickDrafts();
+  historyRecorded = false;
+}
+
+// Record a completed game's standings in the history log.
+/** @returns {import("./history.js").HistoryEntry} */
+function snapshotForHistory() {
+  return {
+    finishedAt: new Date().toISOString(),
+    players: game.players.map((player) => ({ name: player.name, totalScore: player.totalScore })),
+  };
 }
 
 // Run a state-changing action; validation errors surface as a message.
@@ -106,10 +138,16 @@ function run(fn) {
     fn();
     error = null;
     persist();
+    if (game.state === "game_over" && !historyRecorded && storage) {
+      addGameToHistory(storage, snapshotForHistory());
+      historyRecorded = true;
+      history = loadHistory(storage);
+    }
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }
-  resetAbandon(); // any other action disarms a pending abandon confirm
+  resetAbandon();
+  resetClearHistory();
   render();
 }
 
@@ -117,7 +155,7 @@ function render() {
   app.replaceChildren();
   try {
     if (error) app.append(h("p", { class: "error", role: "alert", text: error }));
-    if (game.state === "lobby") app.append(...renderLobby(game, actions));
+    if (game.state === "lobby") app.append(...renderLobby(game, history, actions));
     else if (game.state === "playing") app.append(...renderPlaying(game, actions));
     else app.append(...renderGameOver(game, actions));
   } catch (e) {

@@ -228,6 +228,37 @@ h3 {
   color: var(--accent);
 }
 
+/* History */
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-entry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.history-entry:last-child {
+  border-bottom: none;
+}
+
+.history-standings {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.history-standings .winner {
+  font-size: 1rem;
+}
+
 /* Tables */
 table {
   width: 100%;
