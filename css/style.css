@@ -1,0 +1,38 @@
+/* Wizard Scorecard — minimal styles. */
+:root {
+  --bg: #1a1033;
+  --surface: #2a1b4d;
+  --text: #f5f0ff;
+  --muted: #b3a3d9;
+  --accent: #ffd166;
+  --good: #6ee7a0;
+  --bad: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+#app {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 1rem 0;
+}
+
+.placeholder {
+  color: var(--muted);
+}

@@ -1,0 +1,16 @@
+{
+  "name": "wizard-score-card",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Progressive web app scorecard for the Wizard Card Game",
+  "scripts": {
+    "dev": "node tools/serve.js",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
