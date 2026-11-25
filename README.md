@@ -6,27 +6,6 @@ A progressive web app scorecard for the [Wizard Card Game](https://en.wikipedia.
 
 **Playable end to end.** The full game lifecycle works: lobby → rounds (bidding → tricks → scoring) → game over, matching `specs/wizard-scorecard.allium`. 13 tests pass; `tsc` typecheck is clean.
 
-## Project plan
-
-Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it surface by surface.
-
-| # | Feature                                                              | Status   |
-|---|----------------------------------------------------------------------|----------|
-| 1 | Project scaffolding: devenv, zero-dep dev server, typecheck, tests   | ✅ done  |
-| 2 | PWA shell: manifest, service worker, icons, offline support          | ✅ done  |
-| 3 | GitHub Pages compatibility: relative paths, subpath-safe install     | ✅ done  |
-| 4 | Lobby: add/remove 3–6 players, rounds preview, start game            | ✅ done  |
-| 5 | Round lifecycle: trump picker → bidding, clamped to the round number | ✅ done  |
-| 6 | Trick recording: per-player counters, capped at the round's tricks   | ✅ done  |
-| 7 | Classic Wizard scoring, round results, standings, game over          | ✅ done  |
-| 8 | Persistence: save game state to `localStorage` (refresh-safe)        | ⬜ next  |
-| 9 | Turn/dealer order tracking and bidding hints                         | ⬜ planned |
-| 10 | New-game flow polish (confirm discard of in-progress game)          | ⬜ planned |
-| 11 | Accessibility pass (keyboard support, focus management, labels)     | ⬜ planned |
-| 12 | Deploy pipeline to GitHub Pages                                     | ⬜ planned |
-
-Out of scope (per the spec): individual card tracking, dealing mechanics, AI players, tournament management, undo/history.
-
 ## Stack
 
 Deliberately minimal — the browser runs the source files directly; there is no build step.
@@ -69,3 +48,24 @@ npm run dev
 ```
 
 Install the app from your browser's "Add to home screen" / install prompt.
+
+## Project plan
+
+Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it surface by surface.
+
+| #  | Feature                                                              | Status     |
+|----|----------------------------------------------------------------------|------------|
+| 1  | Project scaffolding: devenv, zero-dep dev server, typecheck, tests   | ✅ done    |
+| 2  | PWA shell: manifest, service worker, icons, offline support          | ✅ done    |
+| 3  | GitHub Pages compatibility: relative paths, subpath-safe install     | ✅ done    |
+| 4  | Lobby: add/remove 3–6 players, rounds preview, start game            | ✅ done    |
+| 5  | Round lifecycle: trump picker → bidding, clamped to the round number | ✅ done    |
+| 6  | Trick recording: per-player counters, capped at the round's tricks   | ✅ done    |
+| 7  | Classic Wizard scoring, round results, standings, game over          | ✅ done    |
+| 8  | Persistence: save game state to `localStorage` (refresh-safe)        | ⬜ next    |
+| 9  | Turn/dealer order tracking and bidding hints                         | ⬜ planned |
+| 10 | New-game flow polish (confirm discard of in-progress game)           | ⬜ planned |
+| 11 | Accessibility pass (keyboard support, focus management, labels)      | ⬜ planned |
+| 12 | Deploy pipeline to GitHub Pages                                      | ⬜ planned |
+
+Out of scope (per the spec): individual card tracking, dealing mechanics, AI players, tournament management, undo/history.
