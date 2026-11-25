@@ -49,7 +49,7 @@ npm run dev
 
 Install the app from your browser's "Add to home screen" / install prompt.
 
-## Project plan
+## Roadmap
 
 Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it surface by surface.
 
