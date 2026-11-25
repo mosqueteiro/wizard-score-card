@@ -112,6 +112,29 @@ export function currentRound(game) {
 }
 
 /**
+ * The dealer rotates through the player order by round number.
+ * @param {Game} game
+ * @param {number} roundNumber
+ * @returns {Player | null}
+ */
+export function dealerOf(game, roundNumber) {
+  return game.players[(roundNumber - 1) % game.players.length] ?? null;
+}
+
+/**
+ * Turn order: bidding starts with the player left of the dealer.
+ * @param {Game} game
+ * @param {number} roundNumber
+ * @returns {Player[]}
+ */
+export function turnOrder(game, roundNumber) {
+  const dealer = dealerOf(game, roundNumber);
+  if (dealer === null) return [...game.players];
+  const start = game.players.indexOf(dealer) + 1;
+  return [...game.players.slice(start), ...game.players.slice(0, start)];
+}
+
+/**
  * @param {Game} game
  * @param {number} playerId
  * @param {number} amount

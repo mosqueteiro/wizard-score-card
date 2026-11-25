@@ -1,6 +1,6 @@
 // Views for the playing and game-over screens.
 import { h } from "../dom.js";
-import { SUITS, currentRound, tricksTaken } from "../game.js";
+import { SUITS, currentRound, dealerOf, tricksTaken, turnOrder } from "../game.js";
 import { roundScore } from "../scoring.js";
 
 /** @typedef {import("../game.js").Game} Game */
@@ -78,6 +78,7 @@ export function renderPlaying(game, actions) {
           text: `Trump: ${round.trumpSuit ? SUIT_SYMBOLS[round.trumpSuit] : "none"}`,
         })
       : null,
+    h("span", { class: "hint", text: `Dealer: ${dealerOf(game, roundNumber)?.name ?? "—"}` }),
   ]);
 
   const body = !round || round.phase === "scored"
@@ -141,20 +142,27 @@ function trumpPicker(game, actions) {
 
 /** @param {Game} game @param {Round} round @param {GameActions} actions @returns {HTMLElement} */
 function biddingPhase(game, round, actions) {
+  const order = turnOrder(game, round.roundNumber);
+  const dealer = dealerOf(game, round.roundNumber);
   const clamp = (/** @type {number} */ value) => Math.max(0, Math.min(round.roundNumber, value));
   const committed = Object.keys(round.bids).length;
+  const claimed = order.reduce((sum, player) => sum + (round.bids[player.id] ?? 0), 0);
 
-  const rows = game.players.map((player) => {
+  const rows = order.map((player) => {
     const bid = round.bids[player.id];
+    const nameCell = h("span", { class: "name-cell" }, [
+      h("span", { text: player.name }),
+      player.id === dealer?.id ? h("span", { class: "badge", text: "dealer" }) : null,
+    ]);
     if (bid !== undefined) {
       return h("li", { class: "action-row locked" }, [
-        h("span", { text: player.name }),
+        nameCell,
         h("span", { class: "bid-value", text: `bid ${bid}` }),
       ]);
     }
     const draft = bidDrafts.get(player.id) ?? 0;
     return h("li", { class: "action-row" }, [
-      h("span", { text: player.name }),
+      nameCell,
       h("span", { class: "stepper" }, [
         h("button", { class: "btn btn-small", type: "button", text: "−", disabled: draft === 0, onclick: () => actions.setBidDraft(player.id, clamp(draft - 1)) }),
         h("span", { class: "bid-value", text: String(draft) }),
@@ -164,18 +172,31 @@ function biddingPhase(game, round, actions) {
     ]);
   });
 
-  return h("div", {}, [
+  const hints = [
     h("p", { class: "hint", text: `${committed} of ${game.players.length} bids placed (max bid this round: ${round.roundNumber}).` }),
-    h("ul", { class: "action-list" }, rows),
-  ]);
+  ];
+  if (committed > 0) {
+    hints.push(
+      h("p", {
+        class: claimed > round.roundNumber ? "hint bad" : "hint",
+        text:
+          claimed > round.roundNumber
+            ? `Bids claim ${claimed} of ${round.roundNumber} tricks — someone must fail.`
+            : `Bids claim ${claimed} of ${round.roundNumber} tricks.`,
+      }),
+    );
+  }
+
+  return h("div", {}, [...hints, h("ul", { class: "action-list" }, rows)]);
 }
 
 /** @param {Game} game @param {Round} round @param {GameActions} actions @returns {HTMLElement} */
 function trickPhase(game, round, actions) {
+  const order = turnOrder(game, round.roundNumber);
   const total = game.players.reduce((sum, player) => sum + (trickDrafts.get(player.id) ?? 0), 0);
   const remaining = round.roundNumber - total;
 
-  const rows = game.players.map((player) => {
+  const rows = order.map((player) => {
     const draft = Math.min(trickDrafts.get(player.id) ?? 0, round.roundNumber);
     return h("li", { class: "action-row" }, [
       h("span", { text: player.name }),

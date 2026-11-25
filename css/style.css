@@ -193,6 +193,12 @@ h3 {
   gap: 0.5rem;
 }
 
+.name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .bid-value {
   font-variant-numeric: tabular-nums;
   min-width: 1.5rem;

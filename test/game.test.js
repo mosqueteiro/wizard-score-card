@@ -6,12 +6,14 @@ import {
   addPlayer,
   createGame,
   currentRound,
+  dealerOf,
   placeBid,
   recordTrick,
   removePlayer,
   startGame,
   startRound,
   tricksTaken,
+  turnOrder,
 } from "../src/game.js";
 // commitTricks is imported separately below for clarity.
 import { commitTricks } from "../src/game.js";
@@ -177,6 +179,22 @@ test("the game ends after the last round is scored", () => {
   assert.equal(p2.totalScore, 400);
   assert.equal(p3.totalScore, 400);
   assert.throws(() => startRound(game, "hearts"), /not in progress/);
+});
+
+test("dealer and turn order rotate by round", () => {
+  const game = setupGame(3);
+  const p1 = nth(game, 0);
+  const p2 = nth(game, 1);
+  const p3 = nth(game, 2);
+  // Dealer rotates: p1 deals round 1, then p2, p3, wrapping to p1.
+  assert.equal(dealerOf(game, 1)?.id, p1.id);
+  assert.equal(dealerOf(game, 2)?.id, p2.id);
+  assert.equal(dealerOf(game, 3)?.id, p3.id);
+  assert.equal(dealerOf(game, 4)?.id, p1.id);
+  // Bidding starts left of the dealer and wraps around.
+  assert.deepEqual(turnOrder(game, 1).map((p) => p.id), [p2.id, p3.id, p1.id]);
+  assert.deepEqual(turnOrder(game, 3).map((p) => p.id), [p1.id, p2.id, p3.id]);
+  assert.deepEqual(turnOrder(game, 2).map((p) => p.id), [p3.id, p1.id, p2.id]);
 });
 
 test("commitTricks validates the total and scores the round", () => {
