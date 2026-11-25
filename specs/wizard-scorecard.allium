@@ -1,0 +1,244 @@
+-- allium: 3
+-- wizard-scorecard.allium
+
+-- Scope: Wizard card game scorecard — full game lifecycle
+-- Includes: Game lifecycle (lobby → playing → game_over), player management,
+--           round progression (bidding → trick_play → scored), bid tracking,
+--           trick tracking, classic Wizard scoring
+-- Excludes: Individual card tracking, card dealing mechanics, AI players,
+--           tournament management, undo/history
+-- Auto-initializes: A single Game instance exists on notebook load (lobby state)
+
+--------------------------------------------------------------------------------
+-- Actors
+--------------------------------------------------------------------------------
+
+actor User {
+    -- The scorekeeper operating the notebook.
+}
+
+--------------------------------------------------------------------------------
+-- Enums
+--------------------------------------------------------------------------------
+
+enum GameState {
+    lobby
+    playing
+    game_over
+}
+
+enum RoundPhase {
+    bidding
+    trick_play
+    scored
+}
+
+enum Suit {
+    hearts
+    diamonds
+    clubs
+    spades
+}
+
+--------------------------------------------------------------------------------
+-- Entities
+--------------------------------------------------------------------------------
+
+entity Game {
+    state: GameState
+    total_rounds: int
+
+    players: Player with game = this
+    rounds: Round with game = this
+
+    transitions state {
+        lobby -> playing
+        playing -> game_over
+        terminal: game_over
+    }
+}
+
+entity Player {
+    name: string
+    total_score: int = 0
+    game: Game
+}
+
+entity Round {
+    game: Game
+    round_number: int
+    phase: RoundPhase
+    trump_suit: Suit?
+
+    bids: Bid with round = this
+    tricks: Trick with round = this
+
+    transitions phase {
+        bidding -> trick_play
+        trick_play -> scored
+    }
+}
+
+entity Bid {
+    round: Round
+    player: Player
+    amount: int
+}
+
+entity Trick {
+    round: Round
+    trick_number: int
+    winner: Player
+}
+
+--------------------------------------------------------------------------------
+-- Defaults
+--------------------------------------------------------------------------------
+
+default Game game = {
+    state: lobby,
+    total_rounds: 0
+}
+
+--------------------------------------------------------------------------------
+-- Invariants
+--------------------------------------------------------------------------------
+
+invariant BidWithinRange {
+    for bid in Bids:
+        bid.amount >= 0 and bid.amount <= bid.round.round_number
+}
+
+invariant UniqueTrickNumbersPerRound {
+    for a in Tricks:
+        for b in Tricks:
+            a != b and a.round = b.round
+                implies a.trick_number != b.trick_number
+}
+
+invariant TricksDoNotExceedRoundNumber {
+    for round in Rounds:
+        round.tricks.count <= round.round_number
+}
+
+--------------------------------------------------------------------------------
+-- Rules
+--------------------------------------------------------------------------------
+
+-- When all players have bid, automatically advance to trick play
+rule AdvanceToTrickPlay {
+    when: bid: Bid.created
+    let round = bid.round
+    requires: round.phase = bidding
+    requires: round.bids.count = round.game.players.count
+    ensures: round.phase = trick_play
+}
+
+-- When all tricks are recorded, automatically advance to scored
+rule AdvanceToScored {
+    when: trick: Trick.created
+    let round = trick.round
+    requires: round.phase = trick_play
+    requires: round.tricks.count = round.round_number
+    ensures: round.phase = scored
+}
+
+-- Calculate classic Wizard scoring when round enters scored phase
+-- Correct bid: 20 + (bid x 10). Missed bid: -10 x |bid - tricks_taken|
+rule ScoreRound {
+    when: round: Round.phase transitions_to scored
+    for player in round.game.players:
+        let bid = Bid{round: round, player: player}
+        let tricks_taken = round.tricks.where(winner = player).count
+        let round_score =
+            if tricks_taken == bid.amount: 20 + bid.amount * 10
+            else if tricks_taken > bid.amount: -10 * (tricks_taken - bid.amount)
+            else: -10 * (bid.amount - tricks_taken)
+        ensures:
+            player.total_score = player.total_score + round_score
+}
+
+-- End the game after the last round is scored
+rule EndGame {
+    when: round: Round.phase transitions_to scored
+    requires: round.round_number >= round.game.total_rounds
+    ensures: round.game.state = game_over
+}
+
+--------------------------------------------------------------------------------
+-- Surfaces
+--------------------------------------------------------------------------------
+
+surface LobbyManagement {
+    provides: User.add_player(name: string) {
+        requires: game.state = lobby
+        requires: game.players.count < 6
+        ensures: Player.created(
+            name: name,
+            total_score: 0,
+            game: game
+        )
+    }
+
+    provides: User.remove_player(player: Player) {
+        requires: game.state = lobby
+        requires: player in game.players
+        ensures: not exists player
+    }
+
+    provides: User.start_game() {
+        requires: game.state = lobby
+        requires: game.players.count >= 3
+        ensures:
+            game.state = playing
+            game.total_rounds = 60 / game.players.count
+    }
+}
+
+surface GamePlay {
+    provides: User.start_round(trump_suit: Suit?) {
+        requires: game.state = playing
+        let round_number = game.rounds.count + 1
+        requires: round_number <= game.total_rounds
+        ensures: Round.created(
+            game: game,
+            round_number: round_number,
+            phase: bidding,
+            trump_suit: trump_suit
+        )
+    }
+
+    provides: User.place_bid(player: Player, round: Round, amount: int) {
+        requires: round.phase = bidding
+        requires: player in round.game.players
+        requires: amount >= 0
+        requires: amount <= round.round_number
+        requires: not exists Bid{round: round, player: player}
+        ensures: Bid.created(
+            round: round,
+            player: player,
+            amount: amount
+        )
+    }
+
+    provides: User.record_trick_winner(round: Round, trick_number: int, winner: Player) {
+        requires: round.phase = trick_play
+        requires: winner in round.game.players
+        requires: trick_number >= 1
+        requires: trick_number <= round.round_number
+        requires: not exists Trick{round: round, trick_number: trick_number}
+        ensures: Trick.created(
+            round: round,
+            trick_number: trick_number,
+            winner: winner
+        )
+    }
+}
+
+surface GameResults {
+    exposes: game.state
+    exposes: game.players -> total_score
+    exposes: game.rounds -> round_number
+    exposes: game.rounds -> phase
+    exposes: game.rounds -> trump_suit
+}
