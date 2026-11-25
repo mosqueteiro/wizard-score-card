@@ -1,8 +1,74 @@
-// App entry point. Wires the scorecard UI to the game state.
+// App entry point. Renders the screen matching the game state and wires
+// DOM events to validated game actions.
 
-// Register the service worker for offline support. Registered with a
-// relative path so the app also works when hosted under a subpath
-// (e.g. GitHub Pages project sites).
+import { h } from "./dom.js";
+import {
+  addPlayer,
+  createGame,
+  placeBid,
+  recordTrick,
+  removePlayer,
+  startGame,
+  startRound,
+} from "./game.js";
+import { renderLobby } from "./views/lobby.js";
+import {
+  renderGameOver,
+  renderPlaying,
+  resetBidDrafts,
+  setBidDraft,
+} from "./views/game.js";
+
+let game = createGame();
+/** @type {string | null} */
+let error = null;
+const app = /** @type {HTMLElement} */ (document.getElementById("app"));
+
+const actions = {
+  addPlayer: (/** @type {string} */ name) => run(() => addPlayer(game, name)),
+  removePlayer: (/** @type {number} */ id) => run(() => removePlayer(game, id)),
+  startGame: () => run(() => startGame(game)),
+  startRound: (/** @type {import("./game.js").Suit | null} */ suit) =>
+    run(() => {
+      startRound(game, suit);
+      resetBidDrafts();
+    }),
+  setBidDraft: (/** @type {number} */ id, /** @type {number} */ value) => {
+    setBidDraft(id, value);
+    render();
+  },
+  placeBid: (/** @type {number} */ id, /** @type {number} */ amount) => run(() => placeBid(game, id, amount)),
+  recordTrick: (/** @type {number} */ id) => run(() => recordTrick(game, id)),
+  newGame: () =>
+    run(() => {
+      game = createGame();
+    }),
+};
+
+// Run a state-changing action; validation errors surface as a message.
+/** @param {() => void} fn */
+function run(fn) {
+  try {
+    fn();
+    error = null;
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  render();
+}
+
+function render() {
+  app.replaceChildren();
+  if (error) app.append(h("p", { class: "error", role: "alert", text: error }));
+  if (game.state === "lobby") app.append(...renderLobby(game, actions));
+  else if (game.state === "playing") app.append(...renderPlaying(game, actions));
+  else app.append(...renderGameOver(game, actions));
+}
+
+// Register the service worker for offline support. Relative path keeps the
+// app working when hosted under a subpath (e.g. GitHub Pages project sites).
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");
 }
+
+render();

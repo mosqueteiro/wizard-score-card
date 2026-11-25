@@ -1,0 +1,212 @@
+// Views for the playing and game-over screens.
+import { h } from "../dom.js";
+import { SUITS, currentRound, tricksTaken } from "../game.js";
+import { roundScore } from "../scoring.js";
+
+/** @typedef {import("../game.js").Game} Game */
+/** @typedef {import("../game.js").Round} Round */
+/** @typedef {import("../game.js").Suit} Suit */
+/** @typedef {import("../game.js").RoundPhase} RoundPhase */
+
+/**
+ * @typedef {Object} GameActions
+ * @property {(trumpSuit: Suit | null) => void} startRound
+ * @property {(playerId: number, value: number) => void} setBidDraft
+ * @property {(playerId: number, amount: number) => void} placeBid
+ * @property {(playerId: number) => void} recordTrick
+ * @property {() => void} newGame
+ */
+
+/** @type {Record<string, string>} */
+const SUIT_SYMBOLS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
+/** @type {Record<string, string>} */
+const SUIT_CLASSES = { hearts: "red", diamonds: "red", clubs: "black", spades: "black" };
+/** @type {Record<string, string>} */
+const PHASE_LABELS = { bidding: "bidding", trick_play: "tricks", scored: "scored" };
+
+// Draft bid values (pre-commit) so steppers survive re-renders.
+/** @type {Map<number, number>} */
+let bidDrafts = new Map();
+
+export function resetBidDrafts() {
+  bidDrafts = new Map();
+}
+
+/**
+ * @param {number} playerId
+ * @param {number} value
+ */
+export function setBidDraft(playerId, value) {
+  bidDrafts.set(playerId, value);
+}
+
+/**
+ * @param {Game} game
+ * @param {GameActions} actions
+ * @returns {Array<HTMLElement>}
+ */
+export function renderPlaying(game, actions) {
+  const round = currentRound(game);
+  if (round === null) throw new Error("No round in progress.");
+
+  const header = h("div", { class: "game-header" }, [
+    h("h2", { text: `Round ${round.roundNumber} of ${game.totalRounds}` }),
+    h("span", { class: "badge", text: PHASE_LABELS[round.phase] }),
+    h("span", {
+      class: `suit ${round.trumpSuit ? SUIT_CLASSES[round.trumpSuit] : ""}`,
+      text: `Trump: ${round.trumpSuit ? SUIT_SYMBOLS[round.trumpSuit] : "none"}`,
+    }),
+  ]);
+
+  const body = round.phase === "bidding"
+    ? biddingPhase(game, round, actions)
+    : trickPhase(game, round, actions);
+
+  const result = [h("section", { class: "panel" }, [header, body])];
+  if (round.phase === "scored") result.push(roundSummary(game, round));
+  result.push(standings(game));
+  return result;
+}
+
+/**
+ * @param {Game} game
+ * @param {GameActions} actions
+ * @returns {Array<HTMLElement>}
+ */
+export function renderGameOver(game, actions) {
+  const ranked = [...game.players].sort((a, b) => b.totalScore - a.totalScore);
+  const winner = ranked[0];
+  const panel = h("section", { class: "panel" });
+  if (winner) {
+    panel.append(h("p", { class: "winner", text: `${winner.name} wins with ${winner.totalScore} points!` }));
+  }
+  panel.append(standings(game));
+  panel.append(
+    h("button", {
+      class: "btn btn-primary btn-wide",
+      type: "button",
+      text: "Play again",
+      onclick: () => actions.newGame(),
+    }),
+  );
+  return [panel];
+}
+
+/** @param {RoundPhase} phase @returns {HTMLElement} */
+function phaseBadge(phase) {
+  return h("span", { class: "badge", text: PHASE_LABELS[phase] });
+}
+
+/** @param {Game} game @param {GameActions} actions @returns {HTMLElement} */
+function trumpPicker(game, actions) {
+  const nextRoundNumber = game.rounds.length + 1;
+  return h("div", { class: "trump-picker" }, [
+    h("p", { text: `Choose the trump for round ${nextRoundNumber}:` }),
+    h("div", { class: "suit-row" }, [
+      ...SUITS.map((suit) =>
+        h("button", {
+          class: `btn suit-btn ${SUIT_CLASSES[suit]}`,
+          type: "button",
+          text: `${SUIT_SYMBOLS[suit]} ${suit}`,
+          onclick: () => actions.startRound(suit),
+        })),
+      h("button", { class: "btn suit-btn", type: "button", text: "No trump", onclick: () => actions.startRound(null) }),
+    ]),
+  ]);
+}
+
+/** @param {Game} game @param {Round} round @param {GameActions} actions @returns {HTMLElement} */
+function biddingPhase(game, round, actions) {
+  const clamp = (/** @type {number} */ value) => Math.max(0, Math.min(round.roundNumber, value));
+  const committed = Object.keys(round.bids).length;
+
+  const rows = game.players.map((player) => {
+    const bid = round.bids[player.id];
+    if (bid !== undefined) {
+      return h("li", { class: "action-row locked" }, [
+        h("span", { text: player.name }),
+        h("span", { class: "bid-value", text: `bid ${bid}` }),
+      ]);
+    }
+    const draft = bidDrafts.get(player.id) ?? 0;
+    return h("li", { class: "action-row" }, [
+      h("span", { text: player.name }),
+      h("span", { class: "stepper" }, [
+        h("button", { class: "btn btn-small", type: "button", text: "−", disabled: draft === 0, onclick: () => actions.setBidDraft(player.id, clamp(draft - 1)) }),
+        h("span", { class: "bid-value", text: String(draft) }),
+        h("button", { class: "btn btn-small", type: "button", text: "+", disabled: draft === round.roundNumber, onclick: () => actions.setBidDraft(player.id, clamp(draft + 1)) }),
+      ]),
+      h("button", { class: "btn btn-commit", type: "button", text: "Bid", onclick: () => actions.placeBid(player.id, draft) }),
+    ]);
+  });
+
+  return h("div", {}, [
+    h("p", { class: "hint", text: `${committed} of ${game.players.length} bids placed (max bid this round: ${round.roundNumber}).` }),
+    h("ul", { class: "action-list" }, rows),
+  ]);
+}
+
+/** @param {Game} game @param {Round} round @param {GameActions} actions @returns {HTMLElement} */
+function trickPhase(game, round, actions) {
+  const trickNumber = Object.keys(round.tricks).length + 1;
+  const rows = game.players.map((player) =>
+    h("li", { class: "action-row" }, [
+      h("span", { text: player.name }),
+      h("span", { class: "hint", text: `tricks: ${tricksTaken(round, player.id)}` }),
+      h("button", { class: "btn btn-commit", type: "button", text: "Won trick", onclick: () => actions.recordTrick(player.id) }),
+    ]),
+  );
+
+  return h("div", {}, [
+    h("p", { text: `Trick ${trickNumber} of ${round.roundNumber} — who won it?` }),
+    h("ul", { class: "action-list" }, rows),
+  ]);
+}
+
+/** @param {Game} game @param {Round} round @returns {HTMLElement} */
+function roundSummary(game, round) {
+  const rows = game.players.map((player) => {
+    const bid = round.bids[player.id] ?? 0;
+    const taken = tricksTaken(round, player.id);
+    const delta = roundScore(bid, taken);
+    return h("tr", {}, [
+      h("td", { text: player.name }),
+      h("td", { class: "num", text: String(bid) }),
+      h("td", { class: "num", text: String(taken) }),
+      h("td", { class: `num ${delta >= 0 ? "good" : "bad"}`, text: `${delta >= 0 ? "+" : ""}${delta}` }),
+      h("td", { class: "num", text: String(player.totalScore) }),
+    ]);
+  });
+
+  return h("section", { class: "panel" }, [
+    h("h3", { text: `Round ${round.roundNumber} results` }),
+    h("table", {}, [
+      h("thead", {}, [
+        h("tr", {}, [
+          h("th", { text: "Player" }),
+          h("th", { class: "num", text: "Bid" }),
+          h("th", { class: "num", text: "Tricks" }),
+          h("th", { class: "num", text: "Pts" }),
+          h("th", { class: "num", text: "Total" }),
+        ]),
+      ]),
+      h("tbody", {}, rows),
+    ]),
+  ]);
+}
+
+/** @param {Game} game @returns {HTMLElement} */
+export function standings(game) {
+  const ranked = [...game.players].sort((a, b) => b.totalScore - a.totalScore);
+  return h("section", { class: "panel" }, [
+    h("h3", { text: "Standings" }),
+    h("table", {}, [
+      h("tbody", {}, ranked.map((player) =>
+        h("tr", {}, [
+          h("td", { text: player.name }),
+          h("td", { class: "num", text: String(player.totalScore) }),
+        ]),
+      )),
+    ]),
+  ]);
+}
