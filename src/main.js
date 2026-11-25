@@ -6,8 +6,10 @@ import {
   addPlayer,
   commitTricks,
   createGame,
+  getNextPlayerId,
   placeBid,
   removePlayer,
+  setNextPlayerId,
   startGame,
   startRound,
 } from "./game.js";
@@ -21,11 +23,28 @@ import {
   setBidDraft,
   setTrickDraft,
 } from "./views/game.js";
+import { clearSavedGame, loadGame, saveGame } from "./storage.js";
 
 let game = createGame();
 /** @type {string | null} */
 let error = null;
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
+
+// Restore a saved scorecard on startup. Drafts (uncommitted bids/tricks)
+// are intentionally not persisted; committed state is.
+const storage = globalThis.localStorage ?? null;
+if (storage) {
+  const saved = loadGame(storage);
+  if (saved) {
+    game = saved.game;
+    setNextPlayerId(saved.nextPlayerId);
+  }
+}
+
+/** Save after every successful mutation. */
+function persist() {
+  if (storage) saveGame(storage, game, getNextPlayerId());
+}
 
 const actions = {
   addPlayer: (/** @type {string} */ name) => run(() => addPlayer(game, name)),
@@ -53,6 +72,7 @@ const actions = {
     }),
   newGame: () =>
     run(() => {
+      if (storage) clearSavedGame(storage);
       game = createGame();
     }),
 };
@@ -63,6 +83,7 @@ function run(fn) {
   try {
     fn();
     error = null;
+    persist();
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }

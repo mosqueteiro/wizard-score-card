@@ -40,6 +40,16 @@ const DECK_SIZE = 60;
 
 let nextPlayerId = 1;
 
+/** @returns {number} */
+export function getNextPlayerId() {
+  return nextPlayerId;
+}
+
+/** @param {number} value */
+export function setNextPlayerId(value) {
+  nextPlayerId = value;
+}
+
 /** @returns {Game} */
 export function createGame() {
   return { state: "lobby", totalRounds: 0, players: [], rounds: [] };
