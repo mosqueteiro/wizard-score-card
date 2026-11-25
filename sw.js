@@ -1,13 +1,13 @@
 // Service worker: offline-first app shell cache.
 const CACHE = "wizard-scorecard-v1";
 const PRECACHE = [
-  "/",
-  "/index.html",
-  "/css/style.css",
-  "/src/main.js",
-  "/src/scoring.js",
-  "/manifest.webmanifest",
-  "/icons/icon.svg",
+  "./",
+  "./index.html",
+  "./css/style.css",
+  "./src/main.js",
+  "./src/scoring.js",
+  "./manifest.webmanifest",
+  "./icons/icon.svg",
 ];
 
 self.addEventListener("install", (event) => {
