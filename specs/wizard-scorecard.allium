@@ -41,11 +41,6 @@ enum Suit {
     spades
 }
 
-enum Direction {
-    up
-    down
-}
-
 --------------------------------------------------------------------------------
 -- Entities
 --------------------------------------------------------------------------------
@@ -209,12 +204,13 @@ surface LobbyManagement {
     -- Player order is the seating order: it determines the dealer rotation
     -- and the turn order once the game starts. Allium expressions cannot
     -- reference positions in a collection, so the effect below is prose.
-    provides: User.move_player(player: Player, direction: Direction) {
+    provides: User.reorder_player(player: Player, position: int) {
         requires: game.state = lobby
         requires: player in game.players
-        -- The player moves one position toward direction in the game's
-        -- player order; every other player keeps their relative order.
-        -- Moving past the first or last position is not offered.
+        requires: position >= 1
+        requires: position <= game.players.count
+        -- The player is placed at the given position in the game's player
+        -- order; every other player keeps their relative order.
     }
 
     provides: User.start_game() {

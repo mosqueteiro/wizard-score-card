@@ -211,12 +211,27 @@ h3 {
   border-bottom: none;
 }
 
-/* Move up/down + remove buttons share one cluster so the row keeps its
+/* Move + remove buttons share one cluster so the row keeps its
    two-child layout (name left, controls right). */
 .player-actions {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+/* Rows are pointer-dragged to reorder. user-select keeps a touch
+   long-press from opening the text-selection magnifier. */
+.player-row {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.player-row.dragging {
+  opacity: 0.35;
+}
+
+.dragging-active {
+  cursor: grabbing;
 }
 
 .action-row.locked {
