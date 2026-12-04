@@ -81,6 +81,30 @@ export function removePlayer(game, playerId) {
   game.players.splice(index, 1);
 }
 
+/**
+ * Move a player one position in the seating order (lobby only). Order
+ * determines the dealer rotation and turn order once the game starts.
+ * @param {Game} game
+ * @param {number} playerId
+ * @param {-1 | 1} offset -1 moves toward first (up), +1 toward last (down)
+ */
+export function movePlayer(game, playerId, offset) {
+  if (game.state !== "lobby") throw new Error("Players can only be reordered before the game starts.");
+  const index = game.players.findIndex((p) => p.id === playerId);
+  if (index === -1) throw new Error("Unknown player.");
+  const target = index + offset;
+  if (target < 0 || target >= game.players.length) {
+    throw new Error("The player is already at that end of the order.");
+  }
+  // Re-read both elements for noUncheckedIndexedAccess; the bounds checks
+  // above guarantee they exist.
+  const player = game.players[index];
+  const neighbour = game.players[target];
+  if (player === undefined || neighbour === undefined) throw new Error("Unknown player.");
+  game.players[index] = neighbour;
+  game.players[target] = player;
+}
+
 /** @param {Game} game */
 export function startGame(game) {
   if (game.state !== "lobby") throw new Error("The game has already started.");

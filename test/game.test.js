@@ -7,6 +7,7 @@ import {
   createGame,
   currentRound,
   dealerOf,
+  movePlayer,
   placeBid,
   recordTrick,
   removePlayer,
@@ -95,6 +96,45 @@ test("players are capped at 6", () => {
   const game = createGame();
   for (let i = 1; i <= MAX_PLAYERS; i++) addPlayer(game, `P${i}`);
   assert.throws(() => addPlayer(game, "Extra"), /at most 6/);
+});
+
+test("movePlayer swaps players within the seating order", () => {
+  const game = createGame();
+  addPlayer(game, "Alice");
+  addPlayer(game, "Bob");
+  addPlayer(game, "Carol");
+  const names = () => game.players.map((p) => p.name);
+
+  movePlayer(game, nth(game, 1).id, -1);
+  assert.deepEqual(names(), ["Bob", "Alice", "Carol"]);
+
+  movePlayer(game, nth(game, 0).id, 1);
+  assert.deepEqual(names(), ["Alice", "Bob", "Carol"]);
+
+  // Moving beyond either end is rejected; so is an unknown player.
+  assert.throws(() => movePlayer(game, nth(game, 0).id, -1), /already at that end/);
+  assert.throws(() => movePlayer(game, nth(game, 2).id, 1), /already at that end/);
+  assert.throws(() => movePlayer(game, 9999, -1), /Unknown player/);
+  assert.deepEqual(names(), ["Alice", "Bob", "Carol"]);
+});
+
+test("the seating order drives dealer rotation and turn order", () => {
+  const game = createGame();
+  addPlayer(game, "Alice");
+  addPlayer(game, "Bob");
+  addPlayer(game, "Carol");
+  movePlayer(game, nth(game, 1).id, -1); // Bob now first
+  startGame(game);
+
+  const dealer = dealerOf(game, 1);
+  assert.ok(dealer);
+  assert.equal(dealer.name, "Bob");
+  assert.deepEqual(turnOrder(game, 1).map((p) => p.name), ["Alice", "Carol", "Bob"]);
+});
+
+test("players can only be reordered before the game starts", () => {
+  const game = setupGame(3);
+  assert.throws(() => movePlayer(game, nth(game, 0).id, 1), /before the game starts/);
 });
 
 test("a new round cannot start while the previous one is unfinished", () => {

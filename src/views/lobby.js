@@ -10,6 +10,7 @@ import { THEMES } from "../theme.js";
  * @typedef {Object} LobbyActions
  * @property {(name: string) => void} addPlayer
  * @property {(playerId: number) => void} removePlayer
+ * @property {(playerId: number, offset: -1 | 1) => void} movePlayer
  * @property {() => void} startGame
  * @property {() => void} clearHistory
  * @property {(themeId: string) => void} setTheme
@@ -48,16 +49,34 @@ export function isClearHistoryArmed() {
  */
 export function renderLobby(game, history, actions, themeId) {
   const playerList = game.players.length
-    ? game.players.map((player) =>
+    ? game.players.map((player, index) =>
         h("li", { class: "player-row" }, [
           h("span", { text: player.name }),
-          h("button", {
-            class: "btn btn-small btn-remove",
-            type: "button",
-            "aria-label": `Remove ${player.name}`,
-            text: "✕",
-            onclick: () => actions.removePlayer(player.id),
-          }),
+          h("span", { class: "player-actions" }, [
+            h("button", {
+              class: "btn btn-small",
+              type: "button",
+              "aria-label": `Move ${player.name} up`,
+              text: "↑",
+              disabled: index === 0,
+              onclick: () => actions.movePlayer(player.id, -1),
+            }),
+            h("button", {
+              class: "btn btn-small",
+              type: "button",
+              "aria-label": `Move ${player.name} down`,
+              text: "↓",
+              disabled: index === game.players.length - 1,
+              onclick: () => actions.movePlayer(player.id, 1),
+            }),
+            h("button", {
+              class: "btn btn-small btn-remove",
+              type: "button",
+              "aria-label": `Remove ${player.name}`,
+              text: "✕",
+              onclick: () => actions.removePlayer(player.id),
+            }),
+          ]),
         ]),
       )
     : [h("p", { class: "placeholder", text: "Add 3–6 players to get started." })];

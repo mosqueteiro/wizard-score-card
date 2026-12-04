@@ -7,6 +7,7 @@ import {
   commitTricks,
   createGame,
   getNextPlayerId,
+  movePlayer,
   placeBid,
   removePlayer,
   setNextPlayerId,
@@ -63,6 +64,7 @@ function persist() {
 const actions = {
   addPlayer: (/** @type {string} */ name) => run(() => addPlayer(game, name)),
   removePlayer: (/** @type {number} */ id) => run(() => removePlayer(game, id)),
+  movePlayer: (/** @type {number} */ id, /** @type {-1 | 1} */ offset) => run(() => movePlayer(game, id, offset)),
   startGame: () => run(() => startGame(game)),
   startRound: (/** @type {import("./game.js").Suit | null} */ suit) =>
     run(() => {

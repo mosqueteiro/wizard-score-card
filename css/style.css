@@ -211,6 +211,14 @@ h3 {
   border-bottom: none;
 }
 
+/* Move up/down + remove buttons share one cluster so the row keeps its
+   two-child layout (name left, controls right). */
+.player-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .action-row.locked {
   grid-template-columns: minmax(6rem, 1fr) auto;
 }
