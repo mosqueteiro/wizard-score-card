@@ -1,6 +1,7 @@
 // Views for the lobby screen.
 import { h } from "../dom.js";
 import { MIN_PLAYERS } from "../game.js";
+import { THEMES } from "../theme.js";
 
 /** @typedef {import("../game.js").Game} Game */
 /** @typedef {import("../history.js").HistoryEntry} HistoryEntry */
@@ -11,7 +12,17 @@ import { MIN_PLAYERS } from "../game.js";
  * @property {(playerId: number) => void} removePlayer
  * @property {() => void} startGame
  * @property {() => void} clearHistory
+ * @property {(themeId: string) => void} setTheme
+ * @property {() => void} toggleMenu
  */
+
+// Menu visibility: the Appearance and Past games panels live behind the
+// hamburger button to keep the lobby focused on player setup.
+let menuOpen = false;
+
+export function toggleMenuOpen() {
+  menuOpen = !menuOpen;
+}
 
 // Two-step confirmation state for clearing the history.
 let clearHistoryArmed = false;
@@ -32,9 +43,10 @@ export function isClearHistoryArmed() {
  * @param {Game} game
  * @param {HistoryEntry[]} history
  * @param {LobbyActions} actions
+ * @param {string} themeId current theme, used to preselect the picker
  * @returns {Array<HTMLElement>}
  */
-export function renderLobby(game, history, actions) {
+export function renderLobby(game, history, actions, themeId) {
   const playerList = game.players.length
     ? game.players.map((player) =>
         h("li", { class: "player-row" }, [
@@ -90,10 +102,74 @@ export function renderLobby(game, history, actions) {
   ]);
   if (roundsHint) panel.append(roundsHint);
 
-  const result = [h("h1", { text: "Wizard Scorecard" }), panel];
-  const historySection = historyPanel(history, actions);
-  if (historySection) result.push(historySection);
+  const menuButton = h("button", {
+    class: "btn btn-small",
+    type: "button",
+    "aria-expanded": menuOpen ? "true" : "false",
+    "aria-controls": "lobby-menu",
+    text: menuOpen ? "✕ Close" : "☰ Menu",
+    onclick: () => actions.toggleMenu(),
+  });
+
+  const result = [
+    h("div", { class: "lobby-header" }, [h("h1", { text: "Wizard Scorecard" }), menuButton]),
+    panel,
+  ];
+  if (menuOpen) {
+    const drawer = h("aside", { class: "menu-drawer", id: "lobby-menu", "aria-label": "Lobby menu" }, [
+      h("div", { class: "menu-drawer-header" }, [
+        h("h2", { text: "Menu" }),
+        h("button", {
+          class: "btn btn-small",
+          type: "button",
+          "aria-label": "Close menu",
+          text: "✕",
+          onclick: () => actions.toggleMenu(),
+        }),
+      ]),
+      appearancePanel(themeId, actions),
+      historyPanel(history, actions),
+    ]);
+    const backdrop = h("button", {
+      class: "menu-backdrop",
+      type: "button",
+      "aria-label": "Close menu",
+      onclick: () => actions.toggleMenu(),
+    });
+    result.push(backdrop, drawer);
+  }
   return result;
+}
+
+/** @param {string} themeId @param {LobbyActions} actions @returns {HTMLElement | null} */
+function appearancePanel(themeId, actions) {
+  const select = h(
+    "select",
+    {
+      class: "text-input",
+      id: "theme-select",
+      "aria-label": "Color theme",
+      onchange: (/** @type {Event} */ event) => {
+        actions.setTheme(
+          /** @type {HTMLSelectElement} */ (event.target).value,
+        );
+      },
+    },
+    THEMES.map((theme) =>
+      h("option", {
+        value: theme.id,
+        text: theme.label,
+        selected: theme.id === themeId,
+      }),
+    ),
+  );
+  return h("section", { class: "panel" }, [
+    h("h2", { text: "Appearance" }),
+    h("div", { class: "theme-row" }, [
+      h("label", { class: "hint", for: "theme-select", text: "Theme" }),
+      select,
+    ]),
+  ]);
 }
 
 /** @param {HistoryEntry[]} history @param {LobbyActions} actions @returns {HTMLElement | null} */

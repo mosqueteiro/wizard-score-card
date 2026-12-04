@@ -5,7 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Wizard Scorecard</title>
     <meta name="description" content="Scorecard for the Wizard Card Game" />
-    <meta name="theme-color" content="#1a1033" />
+    <meta name="theme-color" content="#ece1c8" />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the
+      // wrong palette. Mirrors the validation in src/theme.js.
+      try {
+        var saved = JSON.parse(localStorage.getItem("wizard-scorecard-theme-v1"));
+        if (
+          saved &&
+          saved.version === 1 &&
+          ["card-table", "wizard", "arcane", "ember"].includes(saved.id)
+        ) {
+          document.documentElement.dataset.theme = saved.id;
+        }
+      } catch (e) {}
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon.svg" />
