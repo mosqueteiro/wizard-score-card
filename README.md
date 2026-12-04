@@ -2,6 +2,8 @@
 
 A progressive web app scorecard for the [Wizard Card Game](https://en.wikipedia.org/wiki/Wizard_(card_game)).
 
+**Play it here:** https://mosqueteiro.github.io/wizard-score-card/
+
 ## Status
 
 **Playable end to end.** The full game lifecycle works: lobby → rounds (bidding → tricks → scoring) → game over, matching `specs/wizard-scorecard.allium`. In-progress games survive a refresh via `localStorage`, can be abandoned (keeping players), and completed games are recorded in a local history log. 24 tests pass; `tsc` typecheck is clean.
