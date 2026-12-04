@@ -31,6 +31,7 @@ The dev server is `tools/serve.js` (zero-dependency, no-cache for development).
 ## Before committing
 
 - `npm test` and `npm run typecheck` must both pass.
+- **Never push without asking.** Commit locally freely, but always confirm with the user before `git push`.
 - Add/adjust tests for any logic change (`src/game.js`, `src/storage.js`, `src/history.js`, `src/scoring.js` are all node-testable; DOM views are not).
 - Update `sw.js` when adding a source file: add it to `PRECACHE` and bump `CACHE` version.
 - Use conventional commits (`feat:`, `fix:`, `docs:`, `chore:`). Commit the README separately from code when the user asks for doc commits.
