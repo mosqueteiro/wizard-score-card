@@ -88,10 +88,10 @@ export function renderPlaying(game, actions) {
     h("h2", { text: `Round ${roundNumber} of ${game.totalRounds}` }),
     round ? h("span", { class: "badge", text: PHASE_LABELS[round.phase] }) : null,
     round
-      ? h("span", {
-          class: `suit ${round.trumpSuit ? SUIT_CLASSES[round.trumpSuit] : ""}`,
-          text: `Trump: ${round.trumpSuit ? SUIT_SYMBOLS[round.trumpSuit] : "none"}`,
-        })
+      ? h("span", { class: `suit ${round.trumpSuit ? SUIT_CLASSES[round.trumpSuit] : ""}` }, [
+          "Trump: ",
+          suitLabel(round.trumpSuit),
+        ])
       : null,
     h("span", { class: "hint", text: `Dealer: ${dealerOf(game, roundNumber)?.name ?? "—"}` }),
   ]);
@@ -102,11 +102,35 @@ export function renderPlaying(game, actions) {
       ? biddingPhase(game, round, actions)
       : trickPhase(game, round, actions);
 
-  const result = [h("section", { class: "panel" }, [header, body])];
-  if (round && round.phase === "scored") result.push(roundSummary(game, round));
+  // Once a round is scored its results come before the next trump picker,
+  // so reading order and Tab order both follow the flow: results, then
+  // choose the next trump.
+  const panel = h("section", { class: "panel" }, [header]);
+  if (round && round.phase === "scored") panel.append(roundSummary(game, round));
+  panel.append(body);
+
+  const result = [
+    // Each screen exposes its own h1 so the page outline is complete.
+    h("h1", { class: "visually-hidden", text: "Wizard Scorecard" }),
+    panel,
+  ];
   result.push(standings(game));
   result.push(abandonButton(actions));
   return result;
+}
+
+/**
+ * A suit's name with its symbol kept out of the accessible name, so screen
+ * readers say "hearts" rather than the symbol's description.
+ * @param {Suit | null} suit
+ * @returns {HTMLElement}
+ */
+function suitLabel(suit) {
+  if (suit === null) return h("span", { text: "none" });
+  return h("span", {}, [
+    h("span", { "aria-hidden": "true", text: SUIT_SYMBOLS[suit] }),
+    ` ${suit}`,
+  ]);
 }
 
 /** @param {GameActions} actions @returns {HTMLElement} */
@@ -114,6 +138,7 @@ function abandonButton(actions) {
   return h("button", {
     class: isAbandonArmed() ? "btn btn-danger btn-wide" : "btn btn-wide",
     type: "button",
+    "data-focus-key": "abandon",
     text: isAbandonArmed()
       ? "Confirm: discard this game and return to the lobby?"
       : "Abandon game",
@@ -131,13 +156,21 @@ export function renderGameOver(game, actions) {
   const winner = ranked[0];
   const panel = h("section", { class: "panel" });
   if (winner) {
-    panel.append(h("p", { class: "winner", text: `${winner.name} wins with ${winner.totalScore} points!` }));
+    panel.append(
+      h("p", {
+        class: "winner",
+        tabindex: -1,
+        "data-focus-key": "winner",
+        text: `${winner.name} wins with ${winner.totalScore} points!`,
+      }),
+    );
   }
   panel.append(standings(game));
   panel.append(
     h("button", {
       class: "btn btn-primary btn-wide",
       type: "button",
+      "data-focus-key": "play-again",
       text: "Play again (same players)",
       onclick: () => actions.playAgain(),
     }),
@@ -153,18 +186,66 @@ function phaseBadge(phase) {
 /** @param {Game} game @param {GameActions} actions @returns {HTMLElement} */
 function trumpPicker(game, actions) {
   const nextRoundNumber = game.rounds.length + 1;
+  const suitButtons = SUITS.map((suit) =>
+    h("button", {
+      class: `btn suit-btn ${SUIT_CLASSES[suit]}`,
+      type: "button",
+      "data-focus-key": `trump:${suit}`,
+      "aria-label": suit,
+      onclick: () => actions.startRound(suit),
+    }, suitLabel(suit)),
+  );
   return h("div", { class: "trump-picker" }, [
     h("p", { text: `Choose the trump for round ${nextRoundNumber}:` }),
-    h("div", { class: "suit-row" }, [
-      ...SUITS.map((suit) =>
-        h("button", {
-          class: `btn suit-btn ${SUIT_CLASSES[suit]}`,
-          type: "button",
-          text: `${SUIT_SYMBOLS[suit]} ${suit}`,
-          onclick: () => actions.startRound(suit),
-        })),
-      h("button", { class: "btn suit-btn", type: "button", text: "No trump", onclick: () => actions.startRound(null) }),
+    h("div", { class: "suit-row", role: "group", "aria-label": "Trump suit" }, [
+      ...suitButtons,
+      h("button", {
+        class: "btn suit-btn",
+        type: "button",
+        "data-focus-key": "trump:none",
+        text: "No trump",
+        onclick: () => actions.startRound(null),
+      }),
     ]),
+  ]);
+}
+
+/**
+ * A −/+ stepper around a draft value. Each button names the player, so a
+ * screen reader hears whose value it changes wherever focus comes from.
+ * @param {string} kind "bid" or "trick"; prefix for the focus keys
+ * @param {number} playerId
+ * @param {string} name player's name, for the labels
+ * @param {number} value current draft
+ * @param {boolean} canDecrease
+ * @param {boolean} canIncrease
+ * @param {(value: number) => void} onChange
+ * @returns {HTMLElement}
+ */
+function stepper(kind, playerId, name, value, canDecrease, canIncrease, onChange) {
+  const what = kind === "bid" ? "bid" : "tricks";
+  return h("span", { class: "stepper" }, [
+    h("button", {
+      class: "btn btn-small",
+      type: "button",
+      "data-focus-key": `${kind}-dec:${playerId}`,
+      "aria-label": `Decrease ${name}'s ${what}`,
+      text: "−",
+      disabled: !canDecrease,
+      onclick: () => onChange(value - 1),
+    }),
+    // The live region announces each new value; the digits themselves would
+    // only interrupt the button labels.
+    h("span", { class: "bid-value", "aria-hidden": "true", text: String(value) }),
+    h("button", {
+      class: "btn btn-small",
+      type: "button",
+      "data-focus-key": `${kind}-inc:${playerId}`,
+      "aria-label": `Increase ${name}'s ${what}`,
+      text: "+",
+      disabled: !canIncrease,
+      onclick: () => onChange(value + 1),
+    }),
   ]);
 }
 
@@ -189,14 +270,20 @@ function biddingPhase(game, round, actions) {
       ]);
     }
     const draft = bidDrafts.get(player.id) ?? 0;
-    return h("li", { class: "action-row" }, [
+    return h("li", { class: "action-row has-commit", "data-focus-row": `bid:${player.id}` }, [
       nameCell,
-      h("span", { class: "stepper" }, [
-        h("button", { class: "btn btn-small", type: "button", text: "−", disabled: draft === 0, onclick: () => actions.setBidDraft(player.id, clamp(draft - 1)) }),
-        h("span", { class: "bid-value", text: String(draft) }),
-        h("button", { class: "btn btn-small", type: "button", text: "+", disabled: draft === round.roundNumber, onclick: () => actions.setBidDraft(player.id, clamp(draft + 1)) }),
-      ]),
-      h("button", { class: "btn btn-commit", type: "button", text: "Bid", onclick: () => actions.placeBid(player.id, draft) }),
+      stepper("bid", player.id, player.name, draft, draft > 0, draft < round.roundNumber, (value) =>
+        actions.setBidDraft(player.id, clamp(value)),
+      ),
+      h("button", {
+        class: "btn btn-commit",
+        type: "button",
+        "data-focus-key": `bid-commit:${player.id}`,
+        // Starts with the visible text so voice control users can say "Bid".
+        "aria-label": `Bid for ${player.name}`,
+        text: "Bid",
+        onclick: () => actions.placeBid(player.id, draft),
+      }),
     ]);
   });
 
@@ -226,22 +313,22 @@ function trickPhase(game, round, actions) {
 
   const rows = order.map((player) => {
     const draft = Math.min(trickDrafts.get(player.id) ?? 0, round.roundNumber);
-    return h("li", { class: "action-row" }, [
+    return h("li", { class: "action-row", "data-focus-row": `trick:${player.id}` }, [
       h("span", { text: player.name }),
-      h("span", { class: "stepper" }, [
-        h("button", { class: "btn btn-small", type: "button", text: "−", disabled: draft === 0, onclick: () => actions.setTrickDraft(player.id, draft - 1) }),
-        h("span", { class: "bid-value", text: String(draft) }),
-        h("button", { class: "btn btn-small", type: "button", text: "+", disabled: remaining === 0, onclick: () => actions.setTrickDraft(player.id, draft + 1) }),
-      ]),
+      stepper("trick", player.id, player.name, draft, draft > 0, remaining > 0, (value) =>
+        actions.setTrickDraft(player.id, value),
+      ),
     ]);
   });
 
   return h("div", {}, [
-    h("p", { class: "hint", text: `${total} of ${round.roundNumber} tricks assigned — who won them?` }),
-    h("ul", { class: "action-list" }, rows),
+    h("p", { class: "hint", id: "tricks-hint", text: `${total} of ${round.roundNumber} tricks assigned — who won them?` }),
+    h("ul", { class: "action-list", "aria-label": "Tricks won per player" }, rows),
     h("button", {
       class: "btn btn-primary btn-wide",
       type: "button",
+      "data-focus-key": "trick-commit",
+      "aria-describedby": "tricks-hint",
       text: "Score round",
       disabled: total !== round.roundNumber,
       onclick: () => actions.commitTricks(),
@@ -264,16 +351,17 @@ function roundSummary(game, round) {
     ]);
   });
 
-  return h("section", { class: "panel" }, [
-    h("h3", { text: `Round ${round.roundNumber} results` }),
+  return h("section", { class: "round-summary" }, [
+    // Focus lands here when a round is scored so its results are read first.
+    h("h3", { tabindex: -1, "data-focus-key": "round-results", text: `Round ${round.roundNumber} results` }),
     h("table", {}, [
       h("thead", {}, [
         h("tr", {}, [
-          h("th", { text: "Player" }),
-          h("th", { class: "num", text: "Bid" }),
-          h("th", { class: "num", text: "Tricks" }),
-          h("th", { class: "num", text: "Pts" }),
-          h("th", { class: "num", text: "Total" }),
+          h("th", { scope: "col", text: "Player" }),
+          h("th", { scope: "col", class: "num", text: "Bid" }),
+          h("th", { scope: "col", class: "num", text: "Tricks" }),
+          h("th", { scope: "col", class: "num", text: "Pts" }),
+          h("th", { scope: "col", class: "num", text: "Total" }),
         ]),
       ]),
       h("tbody", {}, rows),
@@ -287,6 +375,7 @@ export function standings(game) {
   return h("section", { class: "panel" }, [
     h("h3", { text: "Standings" }),
     h("table", {}, [
+      h("caption", { class: "visually-hidden", text: "Total score per player, highest first" }),
       h("tbody", {}, ranked.map((player) =>
         h("tr", {}, [
           h("td", { text: player.name }),

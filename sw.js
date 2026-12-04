@@ -1,11 +1,12 @@
 // Service worker: offline-first app shell cache.
-const CACHE = "wizard-scorecard-v7";
+const CACHE = "wizard-scorecard-v8";
 const PRECACHE = [
   "./",
   "./index.html",
   "./css/style.css",
   "./src/main.js",
   "./src/dom.js",
+  "./src/focus.js",
   "./src/game.js",
   "./src/history.js",
   "./src/scoring.js",

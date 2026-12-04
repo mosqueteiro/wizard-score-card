@@ -27,6 +27,9 @@
   </head>
   <body>
     <main id="app"></main>
+    <!-- Screen-reader announcements for actions that re-render the app. Lives
+         outside #app so it is never replaced by a render. -->
+    <p id="live-status" class="visually-hidden" role="status" aria-live="polite"></p>
     <script type="module" src="src/main.js"></script>
   </body>
 </html>

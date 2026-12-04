@@ -15,6 +15,7 @@ import { THEMES } from "../theme.js";
  * @property {() => void} clearHistory
  * @property {(themeId: string) => void} setTheme
  * @property {() => void} toggleMenu
+ * @property {() => void} closeMenu
  */
 
 // --- Pointer-based drag reordering -----------------------------------------
@@ -220,8 +221,26 @@ function handleDragEnd(event) {
 // hamburger button to keep the lobby focused on player setup.
 let menuOpen = false;
 
+/** @returns {boolean} */
+export function isMenuOpen() {
+  return menuOpen;
+}
+
 export function toggleMenuOpen() {
   menuOpen = !menuOpen;
+}
+
+export function closeMenuOpen() {
+  menuOpen = false;
+}
+
+// Uncommitted text in the add-player field. Kept here so a re-render (e.g.
+// after a rejected duplicate name) does not wipe what the user typed.
+/** @type {string} */
+let playerNameDraft = "";
+
+export function resetPlayerNameDraft() {
+  playerNameDraft = "";
 }
 
 // Two-step confirmation state for clearing the history.
@@ -247,10 +266,30 @@ export function isClearHistoryArmed() {
  * @returns {Array<HTMLElement>}
  */
 export function renderLobby(game, history, actions, themeId) {
+  const last = game.players.length - 1;
   const playerList = game.players.length
     ? game.players.map((player, index) => {
-        const row = h("li", { class: "player-row" }, [
-          h("span", { class: "drag-handle", "aria-hidden": "true", text: "☰" }),
+        // The grip is a real button so keyboard users can reorder too: the
+        // up and down arrow keys move the player one seat.
+        const handle = h("button", {
+          class: "drag-handle",
+          type: "button",
+          "data-focus-key": `player-move:${player.id}`,
+          "aria-label": `Reorder ${player.name}`,
+          "aria-describedby": "reorder-help",
+          title: "Drag to reorder, or focus and use the up and down arrow keys",
+          text: "☰",
+          onkeydown: (/** @type {Event} */ event) => {
+            if (!(event instanceof KeyboardEvent)) return;
+            const delta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+            if (delta === 0) return;
+            event.preventDefault();
+            const target = index + delta;
+            if (target >= 0 && target <= last) actions.movePlayerTo(player.id, target);
+          },
+        });
+        const row = h("li", { class: "player-row", "data-focus-row": `player:${player.id}` }, [
+          handle,
           h("span", { class: "player-name", text: player.name }),
           index === 0
             ? h("span", {
@@ -263,6 +302,7 @@ export function renderLobby(game, history, actions, themeId) {
             h("button", {
               class: "btn btn-small btn-remove",
               type: "button",
+              "data-focus-key": `player-remove:${player.id}`,
               "aria-label": `Remove ${player.name}`,
               text: "✕",
               onclick: () => actions.removePlayer(player.id),
@@ -280,21 +320,38 @@ export function renderLobby(game, history, actions, themeId) {
     h("input", {
       class: "text-input",
       type: "text",
+      id: "player-name",
       name: "player-name",
       placeholder: "Player name",
       maxlength: "20",
       required: true,
+      autocomplete: "off",
+      "data-focus-key": "player-name",
+      value: playerNameDraft,
+      oninput: (/** @type {Event} */ event) => {
+        playerNameDraft = /** @type {HTMLInputElement} */ (event.target).value;
+      },
     })
   );
 
-  const roundsHint =
-    game.players.length >= MIN_PLAYERS
-      ? h("p", { class: "hint", text: `This game will have ${60 / game.players.length} rounds.` })
-      : null;
+  // Explains the disabled Start game button until enough players are added.
+  const startHint = h("p", {
+    class: "hint",
+    id: "start-hint",
+    text:
+      game.players.length >= MIN_PLAYERS
+        ? `This game will have ${60 / game.players.length} rounds.`
+        : `Add at least ${MIN_PLAYERS} players to start.`,
+  });
 
-  const panel = h("section", { class: "panel" }, [
+  const panel = h("section", { class: "panel", inert: menuOpen ? true : undefined }, [
     h("h2", { text: "Players" }),
-    h("ul", { class: "player-list" }, playerList),
+    h("span", { class: "visually-hidden", id: "reorder-help", text: "Use the up and down arrow keys to move this player." }),
+    h(
+      "ul",
+      { class: "player-list", "aria-label": "Players in seating order; the first player deals" },
+      playerList,
+    ),
     h(
       "form",
       {
@@ -304,52 +361,75 @@ export function renderLobby(game, history, actions, themeId) {
           actions.addPlayer(input.value);
         },
       },
-      [input, h("button", { class: "btn", type: "submit", text: "Add" })],
+      [
+        h("label", { class: "visually-hidden", for: "player-name", text: "Player name" }),
+        input,
+        h("button", { class: "btn", type: "submit", "data-focus-key": "add-player", text: "Add" }),
+      ],
     ),
     h("button", {
       class: "btn btn-primary btn-wide",
       type: "button",
+      "data-focus-key": "start-game",
+      "aria-describedby": "start-hint",
       text: "Start game",
       disabled: game.players.length < MIN_PLAYERS,
       onclick: () => actions.startGame(),
     }),
+    startHint,
   ]);
-  if (roundsHint) panel.append(roundsHint);
 
   const menuButton = h("button", {
     class: "btn btn-small",
     type: "button",
+    "data-focus-key": "menu-toggle",
     "aria-expanded": menuOpen ? "true" : "false",
     "aria-controls": "lobby-menu",
+    "aria-haspopup": "dialog",
     text: menuOpen ? "✕ Close" : "☰ Menu",
     onclick: () => actions.toggleMenu(),
   });
 
   const result = [
-    h("div", { class: "lobby-header" }, [h("h1", { text: "Wizard Scorecard" }), menuButton]),
+    h(
+      "div",
+      { class: "lobby-header", inert: menuOpen ? true : undefined },
+      [h("h1", { text: "Wizard Scorecard" }), menuButton],
+    ),
     panel,
   ];
   if (menuOpen) {
-    const drawer = h("aside", { class: "menu-drawer", id: "lobby-menu", "aria-label": "Lobby menu" }, [
-      h("div", { class: "menu-drawer-header" }, [
-        h("h2", { text: "Menu" }),
-        h("button", {
-          class: "btn btn-small",
-          type: "button",
-          "aria-label": "Close menu",
-          text: "✕",
-          onclick: () => actions.toggleMenu(),
-        }),
-      ]),
-      appearancePanel(themeId, actions),
-      historyPanel(history, actions),
-    ]);
-    const backdrop = h("button", {
-      class: "menu-backdrop",
-      type: "button",
-      "aria-label": "Close menu",
-      onclick: () => actions.toggleMenu(),
-    });
+    const drawer = h(
+      "aside",
+      {
+        class: "menu-drawer",
+        id: "lobby-menu",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "lobby-menu-title",
+        onkeydown: (/** @type {Event} */ event) => {
+          if (event instanceof KeyboardEvent && event.key === "Escape") actions.closeMenu();
+        },
+      },
+      [
+        h("div", { class: "menu-drawer-header" }, [
+          h("h2", { id: "lobby-menu-title", text: "Menu" }),
+          h("button", {
+            class: "btn btn-small",
+            type: "button",
+            "data-focus-key": "menu-close",
+            "aria-label": "Close menu",
+            text: "✕",
+            onclick: () => actions.closeMenu(),
+          }),
+        ]),
+        appearancePanel(themeId, actions),
+        historyPanel(history, actions),
+      ],
+    );
+    // Clicking outside dismisses the drawer; keyboard users have Escape and
+    // the Close button, so the backdrop itself stays out of the tab order.
+    const backdrop = h("div", { class: "menu-backdrop", "aria-hidden": "true", onclick: () => actions.closeMenu() });
     result.push(backdrop, drawer);
   }
   return result;
@@ -362,6 +442,7 @@ function appearancePanel(themeId, actions) {
     {
       class: "text-input",
       id: "theme-select",
+      "data-focus-key": "theme-select",
       "aria-label": "Color theme",
       onchange: (/** @type {Event} */ event) => {
         actions.setTheme(
@@ -397,12 +478,15 @@ function historyPanel(history, actions) {
     const dateLabel = isNaN(date.getTime())
       ? ""
       : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const standings = ranked
-      .map((player) =>
-        player === winner
-          ? h("span", { class: "winner", text: `${player.name} ${player.totalScore}` })
-          : h("span", { text: `${player.name} ${player.totalScore}` }),
-      );
+    // The winner is marked by colour alone, so spell it out for screen readers.
+    const standings = ranked.map((player) =>
+      player === winner
+        ? h("span", { class: "winner" }, [
+            h("span", { "aria-hidden": "true", text: `${player.name} ${player.totalScore}` }),
+            h("span", { class: "visually-hidden", text: `Winner: ${player.name} with ${player.totalScore} points` }),
+          ])
+        : h("span", { text: `${player.name} ${player.totalScore}` }),
+    );
     return h("li", { class: "history-entry" }, [
       h("span", { class: "hint", text: dateLabel }),
       h("span", { class: "history-standings" }, standings),
@@ -415,6 +499,7 @@ function historyPanel(history, actions) {
     h("button", {
       class: clearHistoryArmed ? "btn btn-danger btn-small" : "btn btn-small",
       type: "button",
+      "data-focus-key": "clear-history",
       text: clearHistoryArmed ? "Confirm: erase all past games?" : "Clear history",
       onclick: () => actions.clearHistory(),
     }),
