@@ -70,6 +70,6 @@ Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it
 | 13 | Game history: completed games recorded with final standings          | ✅ done    |
 | 14 | Reorder players in the lobby (drag or move up/down)                  | ⬜ planned |
 | 15 | Export/import game history (share or back up standings)              | ⬜ planned |
-| 16 | Theming and color updates                                            | ⬜ planned |
+| 16 | Theming and color updates                                            | ✅ done    |
 
 Out of scope (per the spec): individual card tracking, dealing mechanics, AI players, tournament management, undo/history.
