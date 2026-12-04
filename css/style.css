@@ -219,11 +219,26 @@ h3 {
   gap: 0.25rem;
 }
 
-/* Rows are pointer-dragged to reorder. user-select keeps a touch
-   long-press from opening the text-selection magnifier. */
+/* Rows are pointer-dragged to reorder, by the grip handle only.
+   user-select keeps a touch long-press from opening the magnifier. */
 .player-row {
   user-select: none;
   -webkit-user-select: none;
+}
+
+.player-name {
+  flex: 1;
+}
+
+.drag-handle {
+  cursor: grab;
+  color: var(--muted);
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  touch-action: none;
+}
+
+.player-row.dragging .drag-handle {
+  cursor: grabbing;
 }
 
 .player-row.dragging {

@@ -164,8 +164,9 @@ function endDrag(context, event) {
  */
 function armDrag(event, li, playerId, actions) {
   if (!event.isPrimary || event.button !== 0) return;
-  // Buttons and the text input keep their normal click behaviour.
-  if (event.target instanceof Element && event.target.closest("button, input")) return;
+  // Only the grip handle starts a drag; the rest of the row keeps its
+  // normal behaviour.
+  if (!(event.target instanceof Element) || !event.target.closest(".drag-handle")) return;
   installDragListeners();
   dragContext = {
     li,
@@ -249,7 +250,8 @@ export function renderLobby(game, history, actions, themeId) {
   const playerList = game.players.length
     ? game.players.map((player) => {
         const row = h("li", { class: "player-row" }, [
-          h("span", { text: player.name }),
+          h("span", { class: "drag-handle", "aria-hidden": "true", text: "☰" }),
+          h("span", { class: "player-name", text: player.name }),
           h("span", { class: "player-actions" }, [
             h("button", {
               class: "btn btn-small btn-remove",
@@ -285,7 +287,7 @@ export function renderLobby(game, history, actions, themeId) {
 
   const dragHint =
     game.players.length >= 2
-      ? h("p", { class: "hint", text: "Drag players to set the seating order." })
+      ? h("p", { class: "hint", text: "Drag the ☰ handle to set the seating order." })
       : null;
 
   const panel = h("section", { class: "panel" }, [
