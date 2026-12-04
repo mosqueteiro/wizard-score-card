@@ -285,15 +285,9 @@ export function renderLobby(game, history, actions, themeId) {
       ? h("p", { class: "hint", text: `This game will have ${60 / game.players.length} rounds.` })
       : null;
 
-  const dragHint =
-    game.players.length >= 2
-      ? h("p", { class: "hint", text: "Drag the ☰ handle to set the seating order." })
-      : null;
-
   const panel = h("section", { class: "panel" }, [
     h("h2", { text: "Players" }),
     h("ul", { class: "player-list" }, playerList),
-    dragHint,
     h(
       "form",
       {
