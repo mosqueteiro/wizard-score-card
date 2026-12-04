@@ -49,6 +49,14 @@ npm run dev
 
 Install the app from your browser's "Add to home screen" / install prompt.
 
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy.yml`: tests and typecheck
+must pass, then the repo root (minus dev files) is published to GitHub Pages
+via the official Pages actions — no build step.
+
+Live site: https://mosqueteiro.github.io/wizard-score-card/
+
 ## Roadmap
 
 Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it surface by surface.
@@ -66,7 +74,7 @@ Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it
 | 9  | Turn/dealer order tracking and bidding hints                         | ✅ done    |
 | 10 | New-game flow: abandon in-progress game (two-step confirm), replay  | ✅ done    |
 | 11 | Accessibility pass (keyboard support, focus management, labels)      | ⬜ planned |
-| 12 | Deploy pipeline to GitHub Pages                                      | ⬜ planned |
+| 12 | Deploy pipeline to GitHub Pages                                      | ✅ done    |
 | 13 | Game history: completed games recorded with final standings          | ✅ done    |
 | 14 | Reorder players in the lobby (drag or move up/down)                  | ⬜ planned |
 | 15 | Export/import game history (share or back up standings)              | ⬜ planned |
