@@ -46,6 +46,7 @@ The dev server is `tools/serve.js` (zero-dependency, no-cache for development).
 - `localStorage` is shared per-origin: a user's live game may be present in any browser session you touch. Treat in-progress games as user data — don't silently abandon them; verify read-only when possible.
 - The service worker is network-first with cache fallback; after editing `sw.js` itself, a page needs one reload to pick up the new worker and a second to serve fresh files.
 - A new round only renders its picker when `currentRound()` is null or `scored`; the playing view must handle the "no round yet" state (round 1) explicitly.
+- Every re-render replaces `#app`, so keyboard focus must be carried across by `src/focus.js`: give any new focusable control a stable `data-focus-key` (`<role>:<id>`, e.g. `bid-inc:3`) and, inside lists, a `data-focus-row` on its row. A control with no key is skipped by Tab restoration. Screen changes set a focus target in `SCREEN_FOCUS` (`src/main.js`), and anything a screen-reader user should hear goes through `announce()`.
 - Saved game state is versioned (`version: 1` in storage keys) and structurally validated on load; bump the version and keep validation strict when changing the schema.
 
 ## Verification with a real browser
@@ -65,6 +66,7 @@ src/scoring.js        Classic Wizard scoring formula
 src/storage.js        Game persistence (localStorage, versioned + validated)
 src/history.js        Completed-games history log (capped, validated)
 src/dom.js            h() element builder
+src/focus.js          Focus capture/restore across the full re-render
 src/views/lobby.js    Lobby + past-games renderers
 src/views/game.js     Playing / game-over renderers + draft state
 test/                 node:test suites mirroring the modules above

@@ -75,7 +75,7 @@ Behaviour is specified in `specs/wizard-scorecard.allium`; the app implements it
 | 8  | Persistence: save game state to `localStorage` (refresh-safe)        | ✅ done    |
 | 9  | Turn/dealer order tracking and bidding hints                         | ✅ done    |
 | 10 | New-game flow: abandon in-progress game (two-step confirm), replay  | ✅ done    |
-| 11 | Accessibility pass (keyboard support, focus management, labels)      | ⬜ planned |
+| 11 | Accessibility pass (keyboard support, focus management, labels)      | ✅ done    |
 | 12 | Deploy pipeline to GitHub Pages                                      | ✅ done    |
 | 13 | Game history: completed games recorded with final standings          | ✅ done    |
 | 14 | Reorder players in the lobby (pointer drag, touch long-press)        | ✅ done    |
