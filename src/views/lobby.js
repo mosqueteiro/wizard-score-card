@@ -254,7 +254,7 @@ export function renderLobby(game, history, actions, themeId) {
           h("span", { class: "player-name", text: player.name }),
           index === 0
             ? h("span", {
-                class: "badge",
+                class: "badge badge-dealer",
                 title: "Deals the first round — the dealer then rotates each round.",
                 text: "Dealer",
               })

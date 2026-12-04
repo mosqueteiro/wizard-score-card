@@ -334,6 +334,23 @@ h3 {
   color: var(--accent);
 }
 
+/* Dealer chip follows the theme accent — except the wizard theme, where
+   the chip takes the cardback's logo red instead of the gold accent. */
+:root {
+  --dealer-bg: var(--accent);
+  --dealer-text: var(--on-accent);
+}
+
+:root[data-theme="wizard"] {
+  --dealer-bg: #c8102e;
+  --dealer-text: #ffffff;
+}
+
+.badge-dealer {
+  background: var(--dealer-bg);
+  color: var(--dealer-text);
+}
+
 /* History */
 .history-list {
   list-style: none;
