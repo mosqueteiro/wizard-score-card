@@ -248,10 +248,17 @@ export function isClearHistoryArmed() {
  */
 export function renderLobby(game, history, actions, themeId) {
   const playerList = game.players.length
-    ? game.players.map((player) => {
+    ? game.players.map((player, index) => {
         const row = h("li", { class: "player-row" }, [
           h("span", { class: "drag-handle", "aria-hidden": "true", text: "☰" }),
           h("span", { class: "player-name", text: player.name }),
+          index === 0
+            ? h("span", {
+                class: "badge",
+                title: "Deals the first round — the dealer then rotates each round.",
+                text: "Dealer",
+              })
+            : null,
           h("span", { class: "player-actions" }, [
             h("button", {
               class: "btn btn-small btn-remove",
