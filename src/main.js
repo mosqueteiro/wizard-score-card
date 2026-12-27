@@ -199,7 +199,7 @@ const actions = {
     }
     run(() => discardGame());
   },
-  playAgain: () => run(() => discardGame()),
+  backToLobby: () => run(() => discardGame()),
   toggleMenu: () => {
     toggleMenuOpen();
     // The dialog takes focus on open and hands it back to the toggle on close.

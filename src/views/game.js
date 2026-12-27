@@ -16,7 +16,7 @@ import { roundScore } from "../scoring.js";
  * @property {(playerId: number, value: number) => void} setTrickDraft
  * @property {() => void} commitTricks
  * @property {() => void} abandonGame
- * @property {() => void} playAgain
+ * @property {() => void} backToLobby
  */
 
 /** @type {Record<string, string>} */
@@ -170,9 +170,9 @@ export function renderGameOver(game, actions) {
     h("button", {
       class: "btn btn-primary btn-wide",
       type: "button",
-      "data-focus-key": "play-again",
-      text: "Play again (same players)",
-      onclick: () => actions.playAgain(),
+      "data-focus-key": "back-to-lobby",
+      text: "Back to lobby",
+      onclick: () => actions.backToLobby(),
     }),
   );
   return [h("h1", { text: "Game over" }), panel];
