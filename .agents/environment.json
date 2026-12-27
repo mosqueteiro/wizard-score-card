@@ -1,0 +1,9 @@
+{
+  "install": "npm ci --prefer-offline --no-audit --no-fund",
+  "terminals": [
+    {
+      "name": "Dev server",
+      "command": "npm run dev"
+    }
+  ]
+}
