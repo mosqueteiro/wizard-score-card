@@ -220,9 +220,10 @@ function trumpPicker(game, actions) {
  * @param {boolean} canDecrease
  * @param {boolean} canIncrease
  * @param {(value: number) => void} onChange
+ * @param {string} [describedBy] optional element id with extra row context (e.g. the player's bid)
  * @returns {HTMLElement}
  */
-function stepper(kind, playerId, name, value, canDecrease, canIncrease, onChange) {
+function stepper(kind, playerId, name, value, canDecrease, canIncrease, onChange, describedBy) {
   const what = kind === "bid" ? "bid" : "tricks";
   return h("span", { class: "stepper" }, [
     h("button", {
@@ -230,6 +231,7 @@ function stepper(kind, playerId, name, value, canDecrease, canIncrease, onChange
       type: "button",
       "data-focus-key": `${kind}-dec:${playerId}`,
       "aria-label": `Decrease ${name}'s ${what}`,
+      "aria-describedby": describedBy,
       text: "−",
       disabled: !canDecrease,
       onclick: () => onChange(value - 1),
@@ -242,6 +244,7 @@ function stepper(kind, playerId, name, value, canDecrease, canIncrease, onChange
       type: "button",
       "data-focus-key": `${kind}-inc:${playerId}`,
       "aria-label": `Increase ${name}'s ${what}`,
+      "aria-describedby": describedBy,
       text: "+",
       disabled: !canIncrease,
       onclick: () => onChange(value + 1),
@@ -312,11 +315,21 @@ function trickPhase(game, round, actions) {
   const remaining = round.roundNumber - total;
 
   const rows = order.map((player) => {
+    const bid = round.bids[player.id] ?? 0;
+    const bidId = `trick-bid-${player.id}`;
     const draft = Math.min(trickDrafts.get(player.id) ?? 0, round.roundNumber);
-    return h("li", { class: "action-row", "data-focus-row": `trick:${player.id}` }, [
+    return h("li", { class: "action-row has-bid", "data-focus-row": `trick:${player.id}` }, [
       h("span", { text: player.name }),
-      stepper("trick", player.id, player.name, draft, draft > 0, remaining > 0, (value) =>
-        actions.setTrickDraft(player.id, value),
+      h("span", { class: "badge trick-bid", id: bidId, text: `bid ${bid}` }),
+      stepper(
+        "trick",
+        player.id,
+        player.name,
+        draft,
+        draft > 0,
+        remaining > 0,
+        (value) => actions.setTrickDraft(player.id, value),
+        bidId,
       ),
     ]);
   });
