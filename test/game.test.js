@@ -266,6 +266,22 @@ test("abandonGame keeps players, resets scores, and allows a fresh game", () => 
   assert.equal(currentRound(game)?.roundNumber, 1);
 });
 
+test("abandonGame returns a finished game to the lobby with players kept", () => {
+  const game = setupGame(6); // 10 rounds
+  const p1 = nth(game, 0);
+  for (let round = 1; round <= game.totalRounds; round++) {
+    playRound(game, [0, 0, 0, 0, 0, 0], Array(round).fill(p1.id));
+  }
+  assert.equal(game.state, "game_over");
+
+  abandonGame(game);
+  assert.equal(game.state, "lobby");
+  assert.equal(game.rounds.length, 0);
+  assert.equal(game.totalRounds, 0);
+  assert.equal(game.players.length, 6);
+  for (const player of game.players) assert.equal(player.totalScore, 0);
+});
+
 test("commitTricks validates the total and scores the round", () => {
   const game = setupGame(3);
   const p1 = nth(game, 0);
